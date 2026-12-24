@@ -13,7 +13,7 @@
   --font-anthropic-sans: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
   --font-anthropic-serif: var(--font-anthropic-sans);
   --color-bg: #EEF2F4; --color-panel: #FFFFFF; --color-fg: #14202A; --color-fg-muted: #58697A; --color-border-line: #D5DDE3;
-  --color-ok: #1D7A55; --color-bad: #B2452F;
+  --color-ok: #1D7A55; --color-bad: #B2452F; --lk-us: #eb6834; --lk-krc: #2a78d6;
   --cds-surface-popover: #F5F8F9; --cds-border: #D5DDE3; --cds-shadow-popover: 0 6px 20px rgba(20, 32, 42, .12); --cds-text-secondary: #58697A;
   --cds-chart-muted: #B9C3CB;
   --cds-font-size-title: 30px; --cds-font-size-heading: 18px; --cds-font-size-body: 14.5px; --cds-font-size-caption: 12.5px;
@@ -24,7 +24,7 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --color-bg: #0D1418; --color-panel: #141D23; --color-fg: #E1E8ED; --color-fg-muted: #8A9AA8; --color-border-line: #25323B;
-    --color-ok: #47BD8A; --color-bad: #E07A63;
+    --color-ok: #47BD8A; --color-bad: #E07A63; --lk-us: #d95926; --lk-krc: #3987e5;
     --cds-surface-popover: #1B262E; --cds-border: #2C3A44; --cds-shadow-popover: 0 6px 20px rgba(0, 0, 0, .45); --cds-text-secondary: #8A9AA8;
     --cds-chart-muted: #3A4852;
   }
@@ -107,7 +107,7 @@ body { background: var(--color-bg); color: var(--color-fg); font-family: var(--f
 .lk-reco-card.is-down { border-left-color: var(--color-bad); }
 .lk-reco-top { display: flex; justify-content: space-between; align-items: baseline; gap: var(--cds-gap-sm); }
 .lk-reco-name { font-weight: 700; font-size: var(--cds-font-size-heading); }
-.lk-reco-rank { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
+.lk-reco-rank { white-space: nowrap; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
 .lk-reco-stats { display: flex; flex-wrap: wrap; gap: var(--cds-gap-xs) var(--cds-gap-md); margin: var(--cds-gap-xs) 0; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
 .lk-reco-stats b { color: var(--color-fg); font-weight: 600; }
 .lk-reco-why { font-size: var(--cds-font-size-caption); margin: var(--cds-gap-xs) 0; }
@@ -122,6 +122,46 @@ body { background: var(--color-bg); color: var(--color-fg); font-family: var(--f
 .lk-themes tbody tr:hover td { background: var(--cds-surface-popover); }
 .lk-themes tbody tr.is-sel td { box-shadow: inset 0 -2px 0 var(--color-fg); }
 .lk-reason-cell { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); min-width: 14rem; }
+.lk-biz { margin: var(--cds-gap-sm) 0 0; font-size: var(--cds-font-size-body); }
+.lk-driver { margin: 2px 0 var(--cds-gap-md); color: var(--color-fg-muted); font-size: var(--cds-font-size-body); }
+.lk-peers { display: grid; grid-template-columns: minmax(0, 21rem) minmax(0, 1fr); gap: var(--cds-gap-lg); align-items: start; }
+.lk-list { display: grid; gap: 6px; max-height: 50rem; overflow: auto; margin: 0; padding: 2px; }
+.lk-item { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr) 76px; gap: 2px 8px; align-items: center; width: 100%; text-align: left; font: inherit; color: inherit; background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: 10px; padding: 8px 10px; cursor: pointer; }
+.lk-item:hover, .lk-item:focus-visible { border-color: var(--color-fg-muted); }
+.lk-item[aria-pressed="true"] { border-color: var(--lk-krc); box-shadow: inset 0 0 0 1px var(--lk-krc); }
+.lk-item .n { color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+.lk-item .nm { font-weight: 700; }
+.lk-item .tags { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.lk-item svg { grid-row: 1 / span 2; grid-column: 3; display: block; }
+.lk-item .sc { grid-column: 2; }
+.lk-lead { font-size: 11.5px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: var(--color-fg); color: var(--color-panel); }
+.lk-kind { font-size: 11.5px; color: var(--color-fg-muted); }
+.lk-bar { display: flex; gap: 2px; height: 6px; margin-top: 4px; }
+.lk-bar i { display: block; border-radius: 2px; min-width: 1px; }
+.lk-bar .b1, .lk-key .b1 { background: color-mix(in srgb, var(--lk-krc) 40%, var(--color-panel)); }
+.lk-bar .b2, .lk-key .b2 { background: var(--lk-krc); }
+.lk-bar .b3, .lk-key .b3 { background: color-mix(in srgb, var(--lk-krc) 60%, var(--color-fg)); }
+.lk-score { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+.lk-score b { color: var(--color-fg); }
+.lk-key { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 8px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.lk-key i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.lk-key .ln { height: 3px; width: 16px; vertical-align: 3px; }
+.lk-chead { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
+.lk-chead h3 { margin: 0; font-size: 17px; font-weight: 700; }
+.lk-why { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 20px; margin: 12px 0 16px; padding: 0; list-style: none; }
+.lk-why li { border-top: 2px solid var(--color-border-line); padding-top: 8px; font-size: var(--cds-font-size-body); }
+.lk-why b { display: block; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-weight: 600; }
+.lk-chart { position: relative; min-height: 120px; }
+.lk-chart svg { display: block; width: 100%; touch-action: pan-y; }
+.lk-chart text { fill: var(--color-fg-muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.lk-chart .endlab { fill: var(--color-fg); font-weight: 700; font-size: 12.5px; }
+.lk-cap { margin: 6px 0 18px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.lk-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.lk-two h4 { margin: 0 0 4px; font-size: var(--cds-font-size-body); }
+.lk-more summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
+.lk-warn { padding: 12px 16px; border-radius: 10px; border: 1px solid var(--color-bad); background: color-mix(in srgb, var(--color-bad) 10%, var(--color-panel)); }
+@container (max-width: 900px) { .lk-peers { grid-template-columns: minmax(0, 1fr); } .lk-list { max-height: 24rem; } }
+@container (max-width: 620px) { .lk-two, .lk-why { grid-template-columns: minmax(0, 1fr); } }
 .lk-guide ul { margin: var(--cds-gap-sm) 0; padding-left: 1.2rem; }
 .lk-guide li { margin: var(--cds-gap-xs) 0; font-size: var(--cds-font-size-body); }
 [data-dash-source-state=empty] { color: transparent; }
@@ -136,8 +176,10 @@ body { background: var(--color-bg); color: var(--color-fg); font-family: var(--f
   <header id="top">
     <h1 class="lk-title">미장 → 국장 연계 지도</h1>
     <p class="lk-take">기준 미장 <b data-draw="us-date" data-source="meta" data-field="us_date">—</b>(현지) 마감, 대상 국장 <b data-draw="next-kr-date" data-source="meta" data-field="next_kr_date">—</b>. 미장에서 가장 강했던 연계 섹터는 <b data-draw="top-theme" data-source="theme_summary" data-field="theme">—</b>(미국 종목 평균 <b data-draw="top-avg" data-source="theme_summary" data-field="avg_change">—</b>), 가장 약했던 섹터는 <b data-draw="low-theme" data-source="theme_summary" data-field="theme">—</b>(<b data-draw="low-avg" data-source="theme_summary" data-field="avg_change">—</b>)입니다.</p>
-    <p class="lk-sub">미장이 마감할 때마다 화면 전체가 그 미장 기준으로 새로 바뀝니다. 국장 마감 뒤에는 그날 결과가 60일 상관계수와 외국인 연동에만 반영됩니다. 외국인 순매수는 <b data-draw="flow-date" data-source="meta" data-field="flow_date">—</b> 한국 마감까지입니다.</p>
+    <p class="lk-sub">미장이 마감할 때마다 화면 전체가 그 미장 기준으로 새로 바뀝니다. 국장 마감 뒤에는 그날 결과가 연동·추세 점수와 외국인 연동에만 반영됩니다. 외국인 순매수는 <b data-draw="flow-date" data-source="meta" data-field="flow_date">—</b> 한국 마감까지입니다.</p>
   </header>
+
+  <p class="lk-warn" data-draw="stale" hidden></p>
 
   <section class="lk-card" id="reco">
     <h2 class="lk-h2">국장 추천 테마</h2>
@@ -177,22 +219,39 @@ body { background: var(--color-bg); color: var(--color-fg); font-family: var(--f
       </div>
       <p class="lk-note"><span data-draw="sel-sector" data-source="us_moves" data-field="sector">—</span> / <span data-draw="sel-sub" data-source="us_moves" data-field="sub_industry">—</span>, S&amp;P 500 비중 <span data-draw="sel-weight" data-source="us_moves" data-field="weight">—</span>, 나스닥 100 시가총액 <span data-draw="sel-cap" data-source="us_moves" data-field="ndx_cap">—</span><br>연계 섹터 <span data-draw="sel-theme" data-source="us_moves" data-field="theme">—</span>, 등락률 출처 <span data-draw="sel-src" data-source="us_moves" data-field="value_source">—</span></p>
       <span data-draw="reason-switch"></span>
-      <p class="lk-reason" hidden><span data-draw="sel-reason" data-source="themes" data-field="reason">—</span> <span class="lk-src">출처 <span data-draw="sel-reason-src" data-source="themes" data-field="reason_source">—</span></span></p>
-      <p class="lk-note lk-noreason" hidden>이 섹터는 그날 따로 확인한 재료가 없습니다.</p>
-      <p class="lk-note">예상 반응은 반응 배율 × 기준 미장 등락률로 계산한 <b data-draw="next-kr-date-2" data-source="meta" data-field="next_kr_date">—</b> 국장 참고치입니다. 상관계수·방향 일치율·반응 배율은 미국 종목의 하루 움직임과 다음 한국 거래일 움직임을 최근 미국 거래일 <b data-draw="win-days" data-source="meta" data-field="window_days">—</b>일 동안 비교한 실측치입니다. 상관계수 칸 색: <span class="lk-cpl c3">강함</span> <b data-draw="cpl-strong">—</b> 이상, <span class="lk-cpl c2">보통</span> <b data-draw="cpl-mid">—</b> 이상, <span class="lk-cpl c1">약함</span> 그 아래, <span class="lk-cpl c0">반대</span> 0 미만.</p>
-      <div class="lk-scale" aria-label="연계 강도">연계 강도 강함 <span class="lk-badge lk-rel-5">공급망</span><span class="lk-badge lk-rel-4">업황 공유</span><span class="lk-badge lk-rel-3">투자 수혜</span><span class="lk-badge lk-rel-2">정책·테마</span><span class="lk-badge lk-rel-1">판매 채널</span><span class="lk-badge lk-rel-0">같은 섹터</span> 약함</div>
+      <p class="lk-biz" data-draw="sel-biz">—</p>
+      <p class="lk-driver" data-draw="sel-driver">—</p>
+      <p class="lk-reason" hidden><span data-draw="sel-reason">—</span> <span class="lk-src">출처 <span data-draw="sel-reason-src">—</span></span></p>
+      <div class="lk-peers">
+        <div>
+          <p class="lk-key"><span><i class="b1"></i>사업 30</span><span><i class="b2"></i>연동 40</span><span><i class="b3"></i>추세 30</span></p>
+          <div class="lk-list" data-draw="peer-list"></div>
+        </div>
+        <div>
+          <div class="lk-chead"><h3 data-draw="pair-title">—</h3>
+            <div class="lk-idx" role="group" aria-label="차트 기간" id="lk-range"><button type="button" data-n="21">1개월</button><button type="button" data-n="63" aria-pressed="true">3개월</button><button type="button" data-n="126">6개월</button></div></div>
+          <ul class="lk-why" data-draw="pair-why"></ul>
+          <p class="lk-key" data-draw="pair-key"></p>
+          <div class="lk-chart" data-draw="pair-compare"></div>
+          <p class="lk-cap" data-draw="pair-cap"></p>
+          <div class="lk-two"><div><h4 data-draw="cs-us-h">—</h4><div class="lk-chart" data-draw="cs-us"></div></div><div><h4 data-draw="cs-kr-h">—</h4><div class="lk-chart" data-draw="cs-kr"></div></div></div>
+          <p class="lk-cap">일봉입니다. 가는 선은 20일 이동평균이고, 한쪽에 마우스를 올리면 두 차트에서 같은 날짜를 함께 보여 줍니다.</p>
+        </div>
+      </div>
+      <details class="lk-more"><summary>연계 종목 전체 수치 표</summary>
+      <p class="lk-note">예상 반응은 반응 배율 × 기준 미장 등락률로 계산한 <b data-draw="next-kr-date-2">—</b> 국장 참고치입니다. 하루 연동·5일 연동은 최근 한국 거래일 <b data-draw="win-days">—</b>일 동안의 상관계수입니다. 칸 색: <span class="lk-cpl c3">강함</span> <b data-draw="cpl-strong">—</b> 이상, <span class="lk-cpl c2">보통</span> <b data-draw="cpl-mid">—</b> 이상, <span class="lk-cpl c1">약함</span> 그 아래, <span class="lk-cpl c0">반대</span> 0 미만.</p>
       <div class="lk-tablebox">
-        <table class="lk-table" id="links-table" data-source="kr_links" data-row-key="link_id">
-          <thead><tr><th data-field="kr_name">한국 종목</th><th data-field="relation">연계 방식</th><th data-field="expected_pct" class="lk-num">예상 반응(<span data-draw="next-kr-short" data-source="meta" data-field="next_kr_date">—</span>)</th><th data-field="corr" class="lk-num">상관계수</th><th data-field="hit_rate" class="lk-num">방향 일치율</th><th data-field="beta" class="lk-num">반응 배율</th><th data-field="f_corr" class="lk-num">외국인 연동</th><th data-field="f_net_5d" class="lk-num">외국인 5일</th><th data-field="note">설명</th><th data-field="basis">근거</th></tr></thead>
+        <table class="lk-table" id="links-table">
+          <thead><tr><th>한국 종목</th><th>연계 방식</th><th class="lk-num">종합</th><th class="lk-num">예상 반응(<span data-draw="next-kr-short">—</span>)</th><th class="lk-num">하루 연동</th><th class="lk-num">5일 연동</th><th class="lk-num">시장 제외 연동</th><th class="lk-num">방향 일치율</th><th class="lk-num">반응 배율</th><th class="lk-num">60일 등락</th><th class="lk-num">외국인 연동</th><th class="lk-num">외국인 5일</th><th>사업·관계</th><th>근거</th></tr></thead>
           <tbody data-draw="links"></tbody>
         </table>
-      </div>
+      </div></details>
     </section>
   </div>
 
   <section class="lk-card" id="check">
     <h2 class="lk-h2">연계 방식별 실제 커플링</h2>
-    <p class="lk-note">연계 방식마다 측정한 종목 쌍들의 평균입니다. 60일 동안 다음 날 한국 움직임과 가장 잘 맞았던 방식은 <b data-draw="best-rel" data-source="relation_check" data-field="relation">—</b>(평균 상관계수 <b data-draw="best-rel-corr" data-source="relation_check" data-field="avg_corr">—</b>)입니다. 공급망처럼 사업 관계가 깊어도 주가가 하루 단위로 따라 움직인다는 뜻은 아니라서, 색은 연계 방식이 아니라 아래 실측치로 판단하는 편이 정확합니다.</p>
+    <p class="lk-note">연계 방식마다 측정한 종목 쌍들의 평균입니다. 최근 120거래일 동안 다음 날 한국 움직임과 가장 잘 맞았던 방식은 <b data-draw="best-rel" data-source="relation_check" data-field="relation">—</b>(평균 상관계수 <b data-draw="best-rel-corr" data-source="relation_check" data-field="avg_corr">—</b>)입니다. 공급망처럼 사업 관계가 깊어도 주가가 하루 단위로 따라 움직인다는 뜻은 아니라서, 색은 연계 방식이 아니라 아래 실측치로 판단하는 편이 정확합니다.</p>
     <div class="lk-tablebox">
       <table class="lk-table" id="check-table" data-source="relation_check" data-row-key="relation">
         <thead><tr><th data-field="relation">연계 방식</th><th data-field="n_pairs" class="lk-num">측정한 쌍</th><th data-field="avg_corr" class="lk-num">평균 상관계수</th><th data-field="avg_hit" class="lk-num">평균 방향 일치율</th><th data-field="avg_beta" class="lk-num">평균 반응 배율</th></tr></thead>
@@ -214,32 +273,33 @@ body { background: var(--color-bg); color: var(--color-fg); font-family: var(--f
 
   <section class="lk-card lk-guide" id="guide">
     <h2 class="lk-h2">읽는 법</h2>
-    <p class="lk-note">연계 방식은 연동이 강한 순서로 놓았고, 강할수록 진한 색입니다.</p>
+    <p class="lk-note">연계 종목은 사업이 비슷한지, 주가가 실제로 같이 움직였는지, 지금 추세가 강한지를 더해 100점으로 순위를 매깁니다.</p>
     <ul>
-      <li><span class="lk-badge lk-rel-5">공급망</span> 한국 기업이 미국 기업에 부품이나 기술을 직접 공급하거나 로열티를 받습니다. 미국 기업 실적이 한국 기업 매출로 바로 이어집니다.</li>
-      <li><span class="lk-badge lk-rel-4">업황 공유</span> AI, 전력, 유가처럼 같은 수요나 가격을 따라 움직입니다.</li>
-      <li><span class="lk-badge lk-rel-3">투자 수혜</span> 미국 기업이 투자를 늘리면 한국 기업 제품 수요가 늘 수 있는 관계입니다.</li>
-      <li><span class="lk-badge lk-rel-2">정책·테마</span> 정책이나 뉴스에 함께 반응합니다. 하루 이틀 반응하고 되돌릴 수 있습니다.</li>
-      <li><span class="lk-badge lk-rel-1">판매 채널</span> 미국 기업이 한국 제품을 파는 유통 채널입니다. 주가 연동은 약합니다.</li>
-      <li><span class="lk-badge lk-rel-0">같은 섹터</span> 업종만 같습니다. 연동이 가장 약합니다.</li>
+      <li><b>사업 30점</b>: 같은 사업 30점, 연관 사업·공급망 20점, 넓은 연관 10점입니다. 같은 사업은 파는 것이 같은 회사, 연관 사업은 같은 고객이나 같은 수요를 나누는 회사입니다.</li>
+      <li><b>연동 40점</b>: 하루 연동 40%, 5일 연동 40%, 시장 제외 연동 20%를 섞은 값이 0.5 이상이면 만점입니다. 미국 종목은 한국 거래일 전날 밤 마감한 미장을 씁니다.</li>
+      <li><b>추세 30점</b>: 20일·60일·120일 등락률과 52주 고점까지의 거리를 국내 주식 전체(하루 거래대금 5억 원 이상)와 견준 순위입니다.</li>
+      <li><b>대장주</b>: 같은·연관 사업이면서 연동 값이 0.2 이상, 추세가 국내 주식 상위 절반, 하루 평균 거래대금이 10억 원 이상인 종목 가운데 종합 1위입니다. 조건을 갖춘 종목이 없으면 대장주를 표시하지 않습니다.</li>
+      <li><b>자동 발굴</b>: 네이버 금융의 같은 업종 종목 중 주가가 뚜렷하게 같이 움직인 종목을 시세로 찾은 것입니다. 많은 종목 중에서 고른 결과라 우연이 섞일 수 있고, 사업 연관은 직접 확인해야 합니다.</li>
     </ul>
     <ul>
-      <li><b>상관계수</b>: 미국 종목이 오른 날 다음 날 한국 종목도 오르고, 내린 날 내리는 정도입니다. 1에 가까울수록 같이 움직이고, 0이면 관계가 없고, 음수면 반대로 움직입니다.</li>
+      <li><b>하루 연동</b>: 미국 종목이 오른 다음 날 한국 종목도 오르고, 내린 다음 날 내리는 정도(상관계수)입니다. 1에 가까울수록 같이 움직이고, 0이면 관계가 없고, 음수면 반대로 움직입니다.</li>
+      <li><b>5일 연동</b>: 5거래일 등락률끼리 비교한 상관계수입니다. 하루 이틀 어긋나도 추세가 같으면 높게 나옵니다.</li>
+      <li><b>시장 제외 연동</b>: 미국은 S&amp;P 500, 한국은 코스피·코스닥의 움직임을 빼고도 남는 연동입니다. 이 값이 높아야 시장이 다 같이 움직여서 생긴 결과가 아닙니다.</li>
       <li><b>방향 일치율</b>: 다음 날 한국 종목이 미국 종목과 같은 방향으로 움직인 날의 비율입니다. 50%면 동전 던지기와 같습니다.</li>
       <li><b>반응 배율</b>: 미국 종목이 1% 움직일 때 다음 날 한국 종목이 평균 몇 % 움직였는지입니다.</li>
       <li><b>예상 반응</b>: 반응 배율 × 가장 최근 미국 등락률입니다. 과거 평균으로 낸 참고치라 실제 국장과 다를 수 있고, 상관계수가 낮은 쌍일수록 믿기 어렵습니다.</li>
-      <li>측정 기간은 미국 거래일 기준 <b data-draw="win-start" data-source="meta" data-field="window_start">—</b>부터 <b data-draw="win-end" data-source="meta" data-field="window_end">—</b>까지이며, 한국 휴장일이 겹친 날은 빠집니다. 시세를 받지 못한 종목은 빈칸입니다.</li>
-      <li><b>갱신 방식</b>: 미장이 마감하면 지도 색, 예상 반응, 추천 테마가 그 미장 기준으로 새로 바뀝니다. 국장이 마감하면 전일 미장과 그날 국장 한 쌍이 60일 상관계수에 더해질 뿐 화면 기준은 그대로입니다.</li>
+      <li>측정 기간은 한국 거래일 기준 <b data-draw="win-start" data-source="meta" data-field="window_start">—</b>부터 <b data-draw="win-end" data-source="meta" data-field="window_end">—</b>까지이며, 휴장이 끼면 그 사이 등락을 합쳐 비교합니다. 시세를 받지 못한 종목은 빈칸입니다.</li>
+      <li><b>갱신 방식</b>: 미장이 마감하면 지도 색, 예상 반응, 추천 테마가 그 미장 기준으로 새로 바뀝니다. 국장이 마감하면 그날 결과가 연동·추세 점수에 더해질 뿐 화면 기준은 그대로입니다.</li>
       <li><b>외국인 연동</b>: 미국 종목이 오른 날 다음 한국 거래일에 외국인이 그 한국 종목을 순매수한 정도(상관계수)입니다. 높을수록 "미장 상승 → 외국인 매수 → 국장 상승" 경로가 실제로 작동해 온 종목입니다.</li>
-      <li><b>외국인 5일</b>: 가장 최근 한국 마감까지 5거래일 동안의 외국인 순매수 금액(억 원, 한국거래소 기준)입니다. 금액을 받지 못한 종목은 같은 기간 외국인 지분율 변화(%p, 네이버 금융 기준)로 표시합니다.</li>
-      <li><b>추천 테마</b>: 미장 상승폭과 국장 연동이 함께 큰 섹터입니다. 과거 60일 평균으로 고른 참고 목록이라 실제 국장이 반대로 갈 수 있습니다.</li>
+      <li><b>외국인 5일</b>: 가장 최근 한국 마감까지 5거래일 동안의 외국인 순매수 금액(억 원)입니다. 네이버 금융의 순매수 수량에 그날 종가를 곱한 값입니다.</li>
+      <li><b>추천 테마</b>: 미장 상승폭과 국장 연동이 함께 큰 섹터입니다. 과거 120거래일 평균으로 고른 참고 목록이라 실제 국장이 반대로 갈 수 있습니다.</li>
     </ul>
-    <p class="lk-note">근거 열에서 소모임 자료는 인터즈 종목 선정 소모임 요약본, 기사는 이번에 확인한 기사입니다. 같은 업종과 추론은 업종과 흐름으로 묶은 것이라 직접 확인이 필요합니다. 동아리 내부 학습용이며 투자 권유가 아닙니다.</p>
+    <p class="lk-note">근거 열에서 소모임 자료는 인터즈 종목 선정 소모임 요약본, 기사는 이번에 확인한 기사입니다. 사업 비교는 두 회사가 하는 사업을 견주어 묶은 것이고 거래 관계를 뜻하지 않습니다. 추론과 시세는 직접 확인이 필요합니다. 동아리 내부 학습용이며 투자 권유가 아닙니다.</p>
   </section>
 </div>
 
   <div class="lk-msg" id="lk-msg" hidden></div>
-  <p class="lk-foot">INTERS 내부 학습용이며 투자 권유가 아닙니다. 주가는 Yahoo Finance 종가 기준이고, 미장이 마감하면(오전 6시 30분쯤) 화면이 새로 바뀌고, 국장이 마감하면(오후 4시 30분쯤) 그 결과가 상관계수에 반영됩니다. 마지막 갱신 <span data-draw="updated">—</span>. <button type="button" class="lk-share" id="lk-copy">지금 보고 있는 종목 링크 복사</button></p>
+  <p class="lk-foot">INTERS 내부 학습용이며 투자 권유가 아닙니다. 주가는 Yahoo Finance 종가 기준이고, 미장이 마감하면(오전 6시 30분쯤) 화면이 새로 바뀌고, 국장이 마감하면(오후 6시 30분쯤) 그 결과가 연동 점수에 반영됩니다. 마지막 갱신 <span data-draw="updated">—</span>. <button type="button" class="lk-share" id="lk-copy">지금 보고 있는 종목 링크 복사</button></p>
 </div>
 <script>
 "use strict";
@@ -249,7 +309,7 @@ const dash = (() => {
   let cache = {}, params = {};
   const readHash = () => {
     const get = (k) => { const m = location.hash.match(new RegExp('(?:^#|&)' + k + '=([^&]+)')); return m ? decodeURIComponent(m[1]) : null; };
-    params = {}; const u = get('us'), i = get('idx'); if (u) params.us = u; if (i === 'ndx') params.idx = 'ndx';
+    params = {}; const u = get('us'), i = get('idx'), k = get('kr'); if (u) params.us = u; if (u && k) params.kr = k; if (i === 'ndx') params.idx = 'ndx';
   };
   function data(name) {
     if (name in cache) return cache[name];
@@ -277,9 +337,10 @@ const dash = (() => {
     calc: (name, def) => { calcs[name] = def; },
     draw: (name, fn) => { draws.push([name, fn]); },
     data, params: () => ({ ...params }), render,
+    redraw: (names) => draws.filter(([n]) => names.includes(n)).forEach(([name, fn]) => document.querySelectorAll('[data-draw="' + name + '"]').forEach(fn)),
     setParams: (p) => {
       params = { ...params, ...p }; cache = {};
-      const h = [params.idx === 'ndx' ? 'idx=ndx' : '', params.us ? 'us=' + encodeURIComponent(params.us) : ''].filter(Boolean).join('&');
+      const h = [params.idx === 'ndx' ? 'idx=ndx' : '', params.us ? 'us=' + encodeURIComponent(params.us) : '', params.us && params.kr ? 'kr=' + encodeURIComponent(params.kr) : ''].filter(Boolean).join('&');
       history.replaceState(null, '', h ? '#' + h : location.pathname); render();
     },
     load: (sets) => { Object.assign(store, sets); cache = {}; render(); },
@@ -324,7 +385,7 @@ dash.calc('relation_check', {
   description: '연계 방식마다 측정된 종목 쌍의 수와 상관계수·방향 일치율·반응 배율의 평균',
   inputs: ['kr_links'],
   fn: (kr_links) => {
-    const order = ['공급망', '업황 공유', '투자 수혜', '정책·테마', '판매 채널', '같은 섹터'];
+    const order = ['같은 사업', '공급망', '연관 사업', '업황 공유', '투자 수혜', '넓은 연관', '정책·테마', '판매 채널', '자동 발굴'];
     const ok = (v) => v !== null && v !== undefined && v !== '' && !Number.isNaN(Number(v));
     const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
     return order.map((rel) => {
@@ -358,7 +419,7 @@ dash.calc('theme_reco', {
       const tick = new Set(rows.map((r) => r.ticker));
       const best = new Map();
       kr_links.forEach((l) => {
-        if (!tick.has(l.ticker) || !ok(l.corr)) return;
+        if (!tick.has(l.ticker) || !ok(l.corr) || l.relation === '자동 발굴') return;   // 시세만 보고 찾은 종목은 추천에서 제외
         const cur = best.get(l.kr_name);
         if (!cur || Number(l.corr) > Number(cur.corr)) best.set(l.kr_name, l);
       });
@@ -406,7 +467,7 @@ const num = (v) => (v === null || v === undefined || v === '' || Number.isNaN(Nu
 const pct = (v) => { const n = num(v); return n === null ? '—' : (n > 0 ? '+' : '') + n.toFixed(2) + '%'; };
 const enc = (s) => String(s).replace(/%/g, '%25').replace(/&/g, '%26').replace(/=/g, '%3D');
 const setWhere = (el, col, val) => { if (val === undefined || val === null) el.removeAttribute('data-where'); else el.setAttribute('data-where', col + '=' + enc(val)); };
-const REL_LEVEL = { '공급망': 5, '업황 공유': 4, '투자 수혜': 3, '정책·테마': 2, '판매 채널': 1, '같은 섹터': 0 };
+const REL_LEVEL = { '같은 사업': 5, '공급망': 5, '연관 사업': 4, '업황 공유': 4, '투자 수혜': 3, '정책·테마': 2, '판매 채널': 1, '넓은 연관': 1, '자동 발굴': 0 };
 
 function selectedTicker(us) {
   const p = dash.params().us;
@@ -422,9 +483,9 @@ function selectedRow() {
   return g.data.find((r) => r.ticker === t) || null;
 }
 function pick(ticker) {
-  dash.setParams({ us: ticker });
+  dash.setParams({ us: ticker, kr: null });
   const panel = document.getElementById('links');
-  if (panel && panel.getBoundingClientRect().top > window.innerHeight * 0.6) panel.scrollIntoView({ block: 'start' });
+  if (panel) panel.scrollIntoView({ block: 'start', behavior: 'smooth' });
 }
 function themeEnd(which) {
   const g = dash.data('theme_summary');
@@ -481,6 +542,12 @@ const metaRow = () => { const g = dash.data('meta'); return g.status === 'ok' &&
  ['next-kr-date-2', 'next_kr_date', kdate], ['next-kr-short', 'next_kr_date', kshort], ['win-start', 'window_start', kdate],
  ['win-end', 'window_end', kdate], ['win-days', 'window_days', (v) => String(v)], ['src-name', 'price_source', (v) => String(v)]].forEach(([n, f, fmt]) =>
   dash.draw(n, (el) => { const m = metaRow(); el.textContent = m && m[f] !== undefined && m[f] !== null ? fmt(m[f]) : '—'; }));
+dash.draw('updated', (el) => { const m = metaRow(); el.textContent = m && m.generated_kst ? m.generated_kst + ' (한국 시간)' : '—'; });
+dash.draw('stale', (el) => {
+  const m = metaRow(), old = !!(m && m.stale_after && Date.now() / 1000 > m.stale_after);
+  el.hidden = !old;
+  if (old) el.textContent = '갱신이 늦어지고 있습니다. 지금 화면은 ' + kdate(m.us_date) + ' 미장 기준이라 그 뒤의 미장은 반영되지 않았습니다.';
+});
 dash.draw('flow-date', (el) => { const m = metaRow(); el.textContent = m && m.flow_date ? kdate(m.flow_date) : '—'; });
 dash.draw('th-f-corr', (el) => { el.textContent = LK_F_CORR.toFixed(1); });
 dash.draw('th-reco-us', (el) => { el.textContent = '+' + LK_RECO_US + '%'; });
@@ -506,7 +573,7 @@ function recoCards(el, kind, max) {
     top.append(nm, rk);
     const st = document.createElement('div'); st.className = 'lk-reco-stats';
     const item = (label, val, cls) => { const sp = document.createElement('span'); sp.append(label + ' '); const v = document.createElement('b'); v.textContent = val; if (cls) v.className = cls; sp.appendChild(v); return sp; };
-    st.append(item('미국 평균', pct(r.us_avg), r.us_avg > 0 ? 'up' : 'down'), item('연동', num(r.kr_corr).toFixed(2)),
+    st.append(item(r.n_us === 1 ? '미국 1종목' : '미국 ' + r.n_us + '종목 평균', pct(r.us_avg), r.us_avg > 0 ? 'up' : 'down'), item('연동', num(r.kr_corr).toFixed(2)),
       item('예상 반응', r.exp_avg === null ? '—' : pct(r.exp_avg), r.exp_avg > 0 ? 'up' : r.exp_avg < 0 ? 'down' : ''),
       item('대표', r.lead_ticker + ' ' + pct(r.lead_change)),
       item('외국인 연동', num(r.f_corr) === null ? '—' : num(r.f_corr).toFixed(2)),
@@ -570,7 +637,7 @@ document.querySelectorAll('.lk-search').forEach((inp) => {
     if (g.status !== 'ok') return;
     const q = inp.value.trim().toUpperCase();
     if (!q) return;
-    const hit = g.data.find((r) => r.ticker.toUpperCase() === q) || g.data.find((r) => String(r.company).toUpperCase() === q);
+    const hit = g.data.find((r) => r.ticker.toUpperCase() === q) || g.data.find((r) => String(r.company).toUpperCase() === q) || g.data.find((r) => String(r.company).toUpperCase().includes(q));
     if (hit) { pick(hit.ticker); inp.value = ''; inp.blur(); }
   };
   inp.addEventListener('change', go);
@@ -762,31 +829,254 @@ dash.draw('reason-switch', () => {
 dash.draw('sel-reason', (el) => { const t = themeInfo(); el.textContent = t && t.reason ? t.reason : '—'; setWhere(el, 'theme', t ? t.theme : null); });
 dash.draw('sel-reason-src', (el) => { const t = themeInfo(); el.textContent = t && t.reason_source ? t.reason_source : '—'; setWhere(el, 'theme', t ? t.theme : null); });
 
+// ───── 함께 볼 한국 종목: 순위 목록 · 비교 차트 · 봉차트 ─────
+const pxCache = new Map();
+let lkRange = 63;
+function px(kind, id) {      // 차트 자료는 누른 종목만 받아 옴
+  const key = kind + '/' + id;
+  if (!pxCache.has(key)) {
+    const e = { status: 'loading', data: null };
+    pxCache.set(key, e);
+    fetch('data/px/' + kind + '/' + encodeURIComponent(id) + '.json', { cache: 'no-cache' })
+      .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then((j) => { e.status = 'ok'; e.data = j; }, () => { e.status = 'error'; })
+      .then(() => queueRender());
+  }
+  return pxCache.get(key);
+}
+let rq = 0;
+function queueRender() { cancelAnimationFrame(rq); rq = requestAnimationFrame(() => dash.redraw(['peer-list', 'pair-compare', 'pair-cap', 'cs-us', 'cs-kr'])); }
+function peers() {
+  const g = dash.data('kr_links'), r = selectedRow();
+  return g.status === 'ok' && r ? g.data.filter((x) => x.ticker === r.ticker).sort((a, b) => a.rank - b.rank) : [];
+}
+function selectedPeer() { const ps = peers(), k = dash.params().kr; return ps.find((p) => p.kr_code === k) || ps[0] || null; }
+const el0 = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const won = (v) => Math.round(v).toLocaleString() + '원';
+const usd = (v) => '$' + v.toFixed(2);
+
+// 한국 거래일마다 그 전에 마감한 미장을 붙임 (계산에 쓰는 짝짓기와 같음)
+function aligned(us, kr) {
+  const out = [];
+  let i = -1;
+  kr.d.forEach((d, k) => {
+    while (i + 1 < us.d.length && us.d[i + 1] < d) i++;
+    if (i >= 0) out.push({ d, ud: us.d[i], u: us.c[i], k: kr.c[k] });
+  });
+  return out;
+}
+function agree(rows) {       // 5거래일 등락의 방향이 같은지
+  return rows.map((r, i) => {
+    if (i < 5) return null;
+    const a = r.u - rows[i - 5].u, b = r.k - rows[i - 5].k;
+    return a > 0 && b > 0 ? 1 : a < 0 && b < 0 ? -1 : 0;
+  });
+}
+
+dash.draw('sel-biz', (el) => { const r = selectedRow(); el.textContent = r && r.biz ? r.company + ': ' + r.biz : ''; });
+dash.draw('sel-driver', (el) => { const t = themeInfo(); el.textContent = t && t.driver ? '같이 움직이는 이유: ' + t.driver + '.' : ''; });
+
+dash.draw('peer-list', (el) => {
+  const top = el.scrollTop, sel = selectedPeer(), ps = peers(), us = selectedRow();
+  const focus = el.contains(document.activeElement) ? document.activeElement.dataset.code : null;
+  el.replaceChildren();
+  if (!ps.length) { el.appendChild(el0('p', 'lk-note', '사업이 비슷한 국내 상장사를 찾지 못했습니다.')); return; }
+  if (!ps[0].lead) el.appendChild(el0('p', 'lk-note', ps.some((p) => p.level >= 2 && p.link >= 0.2) ? '같이 움직인 종목은 있지만 지금 추세가 강한 종목이 없어 대장주를 표시하지 않았습니다.' : '사업은 비슷해도 최근 주가는 따로 움직여 대장주를 표시하지 않았습니다.'));
+  const u = px('us', us.ticker);
+  ps.forEach((p) => {
+    const b = el0('button', 'lk-item'); b.type = 'button'; b.dataset.code = p.kr_code;
+    b.setAttribute('aria-pressed', String(p === sel));
+    const tags = el0('span', 'tags');
+    tags.append(el0('span', 'nm', p.kr_name));
+    if (p.lead) tags.append(el0('span', 'lk-lead', '대장주'));
+    tags.append(el0('span', 'lk-kind', p.relation));
+    const sc = el0('span', 'sc'), line = el0('span', 'lk-score');
+    line.append(el0('b', '', Math.round(p.score) + '점'), ` 사업 ${Math.round(p.s_biz)} · 연동 ${p.link === null ? '—' : Math.round(p.s_link)} · 추세 ${Math.round(p.s_trend)}`);
+    const bar = el0('span', 'lk-bar'); bar.setAttribute('aria-hidden', 'true');
+    [['b1', p.s_biz], ['b2', p.s_link], ['b3', p.s_trend]].forEach(([c, v]) => { if (v > 0) { const i = el0('i', c); i.style.width = v + '%'; bar.append(i); } });
+    sc.append(line, bar);
+    b.append(el0('span', 'n', String(p.rank)), tags, spark(u, px('kr', p.kr_code)), sc);
+    b.addEventListener('click', () => dash.setParams({ us: us.ticker, kr: p.kr_code }));
+    el.appendChild(b);
+    if (focus === p.kr_code) b.focus({ preventScroll: true });
+  });
+  el.scrollTop = top;
+});
+function spark(u, k) {
+  const W = 76, H = 34, svg = d3.create('svg').attr('width', W).attr('height', H).attr('aria-hidden', 'true');
+  if (u.status === 'ok' && k.status === 'ok') {
+    const rows = aligned(u.data, k.data).slice(-lkRange);
+    if (rows.length > 2) {
+      const z = (f) => { const v = rows.map(f), m = d3.mean(v), s = d3.deviation(v) || 1; return v.map((x) => (x - m) / s); };
+      const a = z((r) => r.u), b = z((r) => r.k);
+      const x = d3.scaleLinear([0, rows.length - 1], [2, W - 2]), y = d3.scaleLinear(d3.extent([...a, ...b]), [H - 3, 3]);
+      const ln = d3.line((_, i) => x(i), (v) => y(v));
+      svg.append('path').attr('d', ln(a)).attr('fill', 'none').attr('stroke', 'var(--lk-us)').attr('stroke-width', 1.5);
+      svg.append('path').attr('d', ln(b)).attr('fill', 'none').attr('stroke', 'var(--lk-krc)').attr('stroke-width', 1.5);
+    }
+  }
+  return svg.node();
+}
+
+dash.draw('pair-title', (el) => { const r = selectedRow(), p = selectedPeer(); el.textContent = r && p ? r.company + ' ↔ ' + p.kr_name : '—'; });
+dash.draw('pair-why', (el) => {
+  el.replaceChildren();
+  const r = selectedRow(), p = selectedPeer(), m = metaRow();
+  if (!r || !p) return;
+  const li = (h, t) => { const x = el0('li'); x.append(el0('b', '', h), t); el.appendChild(x); };
+  li('사업 · ' + p.relation, [p.biz, p.note].filter(Boolean).join('. ') + '.');
+  if (p.link === null) li('연동', '상장한 지 얼마 되지 않았거나 시세가 모자라 아직 잴 수 없습니다.');
+  else {
+    const word = p.link >= 0.35 ? '뚜렷하게 같이 움직였습니다' : p.link >= 0.2 ? '어느 정도 같이 움직였습니다' : p.link >= 0.1 ? '약하게 같이 움직였습니다' : '거의 따로 움직였습니다';
+    li('연동 · 최근 ' + p.n_days + '일', `${word}. 5일 등락 상관계수 ${p.corr_week.toFixed(2)}, 다음 날 등락 ${p.corr.toFixed(2)}. ` + (p.steady ? '시장 전체 움직임을 빼도 연동이 남습니다.' : '시장 전체 움직임을 빼면 연동이 뚜렷하지 않습니다.'));
+  }
+  li('추세 · 국내 주식 전체 비교', p.trend === null ? '기록이 짧아 순위를 매기지 않았습니다.' : `추세가 ${p.trend >= 50 ? '상위 ' + Math.max(1, 100 - Math.round(p.trend)) : '하위 ' + Math.max(1, Math.round(p.trend))}%입니다. 20일 ${pct(p.r20)}, 60일 ${pct(p.r60)}, 52주 고점보다 ${Math.abs(p.from_high).toFixed(0)}% 낮습니다.`);
+});
+dash.draw('pair-key', (el) => {
+  el.replaceChildren();
+  const r = selectedRow(), p = selectedPeer();
+  if (!r || !p) return;
+  [['var(--lk-us)', r.company + ' (전날 밤 미장)', 'ln'], ['var(--lk-krc)', p.kr_name, 'ln'], ['color-mix(in srgb, var(--color-fg) 12%, var(--color-panel))', '5일 등락 방향이 같았던 구간', '']].forEach(([c, t, k]) => {
+    const sp = el0('span'), i = el0('i', k); i.style.background = c; sp.append(i, t); el.append(sp);
+  });
+});
+
+function chartState(el, a, b) {
+  const bad = a.status === 'error' || b.status === 'error';
+  if (a.status === 'ok' && b.status === 'ok') return false;
+  el.replaceChildren(el0('div', 'lk-fail', bad ? '이 종목의 차트 자료가 없습니다' : '차트를 불러오는 중입니다'));
+  return true;
+}
+function tipBox(el) { const t = el0('div', 'lk-tip'); t.hidden = true; el.appendChild(t); return t; }
+function placeTip(el, t, x) { const w = el.clientWidth; t.style.top = '4px'; t.style.left = Math.max(0, Math.min(w - t.offsetWidth, x > w / 2 ? x - t.offsetWidth - 12 : x + 12)) + 'px'; }
+const monthTicks = (ds, W) => {
+  const t = ds.map((d, i) => [d, i]).filter(([d, i]) => i > 0 && d.slice(0, 7) !== ds[i - 1].slice(0, 7)).map(([d, i]) => [i, Number(d.slice(5, 7)) + '월']);
+  return t.length ? t : [0, Math.floor(ds.length / 2)].map((i) => [i, kshort(ds[i])]);
+};
+
+function pairRows() {
+  const r = selectedRow(), p = selectedPeer();
+  if (!r || !p) return null;
+  const a = px('us', r.ticker), b = px('kr', p.kr_code);
+  if (a.status !== 'ok' || b.status !== 'ok') return { a, b };
+  const all = aligned(a.data, b.data), ag = agree(all);
+  return { a, b, r, p, rows: all.slice(-lkRange - 1), ag: ag.slice(-lkRange - 1) };
+}
+dash.draw('pair-compare', (el) => {
+  const q = pairRows();
+  if (!q) { el.replaceChildren(); return; }
+  if (chartState(el, q.a, q.b)) return;
+  const { rows, ag, r, p } = q;
+  el.replaceChildren();
+  if (rows.length < 3) { el.appendChild(el0('div', 'lk-fail', '겹치는 거래일이 모자랍니다')); return; }
+  const W = Math.max(280, el.clientWidth), H = W < 480 ? 240 : 300, m = { t: 12, r: W < 480 ? 74 : 112, b: 22, l: 44 };
+  const U = rows.map((x) => (x.u / rows[0].u - 1) * 100), K = rows.map((x) => (x.k / rows[0].k - 1) * 100);
+  const x = d3.scaleLinear([0, rows.length - 1], [m.l, W - m.r]), y = d3.scaleLinear(d3.extent([...U, ...K, 0]), [H - m.b, m.t]).nice(5);
+  const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img')
+    .attr('aria-label', `${r.company} ${pct(U.at(-1))}, ${p.kr_name} ${pct(K.at(-1))}. 같은 기간 시작일을 0%로 맞춘 비교`);
+  const step = x(1) - x(0);
+  svg.append('g').selectAll('rect').data(ag.map((v, i) => [v, i]).filter(([v, i]) => v && i > 0)).join('rect')
+    .attr('x', ([, i]) => x(i) - step).attr('width', step + 0.3).attr('y', m.t).attr('height', H - m.t - m.b)
+    .attr('fill', 'color-mix(in srgb, var(--color-fg) 7%, transparent)');
+  y.ticks(5).forEach((v) => {
+    svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(v)).attr('y2', y(v)).attr('stroke', v === 0 ? 'var(--color-fg-muted)' : 'var(--color-border-line)').attr('stroke-width', 1);
+    svg.append('text').attr('x', m.l - 6).attr('y', y(v) + 4).attr('text-anchor', 'end').text((v > 0 ? '+' : '') + v + '%');
+  });
+  monthTicks(rows.map((q2) => q2.d), W).forEach(([i, t]) => svg.append('text').attr('x', x(i)).attr('y', H - 5).attr('text-anchor', i ? 'middle' : 'start').text(t));
+  const ln = d3.line((_, i) => x(i), (v) => y(v));
+  [[U, 'var(--lk-us)'], [K, 'var(--lk-krc)']].forEach(([v, c]) => svg.append('path').attr('d', ln(v)).attr('fill', 'none').attr('stroke', c).attr('stroke-width', 2).attr('stroke-linejoin', 'round'));
+  let yu = y(U.at(-1)), yk = y(K.at(-1));
+  if (Math.abs(yu - yk) < 30) { const mid = (yu + yk) / 2, s = yu <= yk ? -1 : 1; yu = mid + s * 15; yk = mid - s * 15; }
+  const short = (s) => (s.length > 7 ? s.slice(0, 6) + '…' : s);
+  [[yu, short(r.company), U], [yk, short(p.kr_name), K]].forEach(([yy, nm, v]) => {
+    yy = Math.max(m.t + 8, Math.min(H - m.b - 14, yy));
+    svg.append('text').attr('class', 'endlab').attr('x', W - m.r + 8).attr('y', yy).text(nm);
+    svg.append('text').attr('x', W - m.r + 8).attr('y', yy + 14).text((v.at(-1) > 0 ? '+' : '') + v.at(-1).toFixed(1) + '%');
+  });
+  const cur = svg.append('g').attr('display', 'none');
+  const vl = cur.append('line').attr('y1', m.t).attr('y2', H - m.b).attr('stroke', 'var(--color-fg-muted)');
+  const dots = [['var(--lk-us)', U], ['var(--lk-krc)', K]].map(([c, v]) => [cur.append('circle').attr('r', 4.5).attr('fill', c).attr('stroke', 'var(--color-panel)').attr('stroke-width', 2), v]);
+  const tip = tipBox(el);
+  svg.on('pointermove', (ev) => {
+    const [mx] = d3.pointer(ev, svg.node()), i = Math.max(0, Math.min(rows.length - 1, Math.round(x.invert(mx))));
+    cur.attr('display', null); vl.attr('x1', x(i)).attr('x2', x(i));
+    dots.forEach(([c, v]) => c.attr('cx', x(i)).attr('cy', y(v[i])));
+    tip.replaceChildren(el0('b', '', '국장 ' + kdate(rows[i].d)), el0('div', '', `${r.company} ${pct(U[i])} (${kshort(rows[i].ud)} 미장)`), el0('div', '', `${p.kr_name} ${pct(K[i])}`));
+    tip.hidden = false; placeTip(el, tip, x(i) * el.clientWidth / W);
+  }).on('pointerleave', () => { cur.attr('display', 'none'); tip.hidden = true; });
+});
+dash.draw('pair-cap', (el) => {
+  const q = pairRows();
+  if (!q || !q.rows) { el.textContent = ''; return; }
+  const v = q.ag.filter((x) => x !== null), same = v.filter((x) => x !== 0).length;
+  el.textContent = `시작일을 0%로 맞춰 견준 그래프입니다. 5일 등락의 방향이 같았던 날은 ${v.length}일 중 ${same}일(${Math.round(same / Math.max(1, v.length) * 100)}%)입니다. 서로 관계가 없어도 절반 안팎은 나옵니다.`;
+});
+
+// 봉차트 두 개는 같은 날짜 축을 씀
+const csHover = { set: new Set() };
+function candle(el, side) {
+  const q = pairRows();
+  csHover.set.forEach((h) => { if (h.el === el) csHover.set.delete(h); });
+  if (!q) { el.replaceChildren(); return; }
+  if (chartState(el, q.a, q.b)) return;
+  el.replaceChildren();
+  const all = [...new Set([...q.a.data.d, ...q.b.data.d])].sort().slice(-lkRange), D = side === 'us' ? q.a.data : q.b.data, fmt = side === 'us' ? usd : won;
+  const at = new Map(all.map((d, i) => [d, i])), ma = D.c.map((_, i) => (i >= 19 ? d3.mean(D.c.slice(i - 19, i + 1)) : null));
+  const bars = D.d.map((d, i) => ({ d, i: at.get(d), o: D.o[i] ?? D.c[i], h: D.h[i] ?? D.c[i], l: D.l[i] ?? D.c[i], c: D.c[i], p: i ? D.c[i - 1] : null, m: ma[i] })).filter((b) => b.i !== undefined);
+  if (!bars.length) { el.appendChild(el0('div', 'lk-fail', '표시할 시세가 없습니다')); return; }
+  const W = Math.max(240, el.clientWidth), H = 220, m = { t: 8, r: 6, b: 20, l: side === 'us' ? 44 : 58 };
+  const x = d3.scaleLinear([-0.5, all.length - 0.5], [m.l, W - m.r]), y = d3.scaleLinear([d3.min(bars, (b) => b.l), d3.max(bars, (b) => b.h)], [H - m.b, m.t]).nice(4);
+  const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', (side === 'us' ? q.r.company : q.p.kr_name) + ' 일봉 차트');
+  y.ticks(4).forEach((v) => {
+    svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(v)).attr('y2', y(v)).attr('stroke', 'var(--color-border-line)');
+    svg.append('text').attr('x', m.l - 5).attr('y', y(v) + 4).attr('text-anchor', 'end').text(v.toLocaleString());
+  });
+  monthTicks(all, W).forEach(([i, t]) => svg.append('text').attr('x', x(i)).attr('y', H - 4).attr('text-anchor', i ? 'middle' : 'start').text(t));
+  const bw = Math.max(1.2, Math.min(9, (x(1) - x(0)) * 0.68));
+  const g = svg.append('g').selectAll('g').data(bars).join('g').attr('fill', (b) => (b.c >= b.o ? 'var(--color-ok)' : 'var(--color-bad)'));
+  g.append('rect').attr('x', (b) => x(b.i) - 0.5).attr('width', 1).attr('y', (b) => y(b.h)).attr('height', (b) => Math.max(1, y(b.l) - y(b.h)));
+  g.append('rect').attr('x', (b) => x(b.i) - bw / 2).attr('width', bw).attr('y', (b) => y(Math.max(b.o, b.c))).attr('height', (b) => Math.max(1, Math.abs(y(b.o) - y(b.c))));
+  svg.append('path').attr('d', d3.line((b) => x(b.i), (b) => y(b.m)).defined((b) => b.m !== null)(bars)).attr('fill', 'none').attr('stroke', side === 'us' ? 'var(--lk-us)' : 'var(--lk-krc)').attr('stroke-width', 1.5)
+    .attr('clip-path', null);
+  const vl = svg.append('line').attr('y1', m.t).attr('y2', H - m.b).attr('stroke', 'var(--color-fg-muted)').attr('display', 'none');
+  const tip = tipBox(el), byI = new Map(bars.map((b) => [b.i, b]));
+  const me = { el, show: (i) => {
+    if (i === null || i < 0 || i >= all.length) { vl.attr('display', 'none'); tip.hidden = true; return; }
+    vl.attr('display', null).attr('x1', x(i)).attr('x2', x(i));
+    const b = byI.get(i);
+    tip.replaceChildren(el0('b', '', kdate(all[i])));
+    if (b) tip.append(el0('div', '', '종가 ' + fmt(b.c) + (b.p ? ' (' + pct((b.c / b.p - 1) * 100) + ')' : '')), el0('div', 'lk-tip-sub', `시가 ${fmt(b.o)}, 고가 ${fmt(b.h)}, 저가 ${fmt(b.l)}`));
+    else tip.append(el0('div', 'lk-tip-sub', '휴장'));
+    tip.hidden = false; placeTip(el, tip, x(i) * el.clientWidth / W);
+  } };
+  csHover.set.add(me);
+  svg.on('pointermove', (ev) => { const i = Math.round(x.invert(d3.pointer(ev, svg.node())[0])); csHover.set.forEach((h) => h.show(i)); })
+    .on('pointerleave', () => csHover.set.forEach((h) => h.show(null)));
+}
+dash.draw('cs-us', (el) => candle(el, 'us'));
+dash.draw('cs-kr', (el) => candle(el, 'kr'));
+dash.draw('cs-us-h', (el) => { const r = selectedRow(); el.textContent = r ? r.company + ' (' + r.ticker + ')' : '—'; });
+dash.draw('cs-kr-h', (el) => { const p = selectedPeer(); el.textContent = p ? p.kr_name + ' (' + p.kr_code + ')' : '—'; });
+document.querySelectorAll('#lk-range button').forEach((b) => b.addEventListener('click', () => {
+  lkRange = Number(b.dataset.n);
+  document.querySelectorAll('#lk-range button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  queueRender();
+}));
+
 dash.draw('links', (tb) => {
   tb.replaceChildren();
-  const g = dash.data('kr_links'), u = dash.data('us_moves');
-  if (g.status !== 'ok' || u.status !== 'ok') return;
-  const t = selectedTicker(u.data);
-  g.data.filter((r) => r.ticker === t)
-    .sort((a, b) => (num(b.corr) ?? -9) - (num(a.corr) ?? -9) || (REL_LEVEL[b.relation] ?? -1) - (REL_LEVEL[a.relation] ?? -1))
-    .forEach((r) => {
-      const tr = document.createElement('tr');
-      tr.dataset.key = r.link_id;
-      const ex = num(r.expected_pct);
-      tr.append(
-        cell(r.kr_name, 'lk-kr'),
-        relCell(r.relation),
-        cell(ex === null ? '—' : pct(ex), 'lk-num' + (ex > 0 ? ' up' : ex < 0 ? ' down' : '')),
-        cplCell(r.corr),
-        cell(num(r.hit_rate) === null ? '—' : Math.round(num(r.hit_rate)) + '%', 'lk-num'),
-        cell(num(r.beta) === null ? '—' : num(r.beta).toFixed(2), 'lk-num'),
-        cplCell(r.f_corr),
-        flowCell(r),
-        cell(r.note),
-        cell(r.basis, 'lk-basis'),
-      );
-      tb.appendChild(tr);
-    });
+  peers().forEach((r) => {
+    const tr = document.createElement('tr'), ex = num(r.expected_pct);
+    tr.append(
+      cell(r.kr_name + (r.lead ? ' (대장주)' : ''), 'lk-kr'), relCell(r.relation), cell(num(r.score).toFixed(0), 'lk-num'),
+      cell(ex === null ? '—' : pct(ex), 'lk-num' + (ex > 0 ? ' up' : ex < 0 ? ' down' : '')),
+      cplCell(r.corr), cplCell(r.corr_week), cplCell(r.corr_own),
+      cell(num(r.hit_rate) === null ? '—' : Math.round(num(r.hit_rate)) + '%', 'lk-num'),
+      cell(num(r.beta) === null ? '—' : num(r.beta).toFixed(2), 'lk-num'),
+      cell(pct(r.r60), 'lk-num' + (r.r60 > 0 ? ' up' : r.r60 < 0 ? ' down' : '')),
+      cplCell(r.f_corr), flowCell(r), cell([r.biz, r.note].filter(Boolean).join('. ')), cell(r.basis, 'lk-basis'));
+    tb.appendChild(tr);
+  });
 });
 
 // ───── 섹터 흐름 표 ─────
@@ -803,7 +1093,7 @@ dash.draw('theme-rows', (tb) => {
     tr.append(
       cell(r.theme, 'lk-kr'),
       cell(r.avg_change === null ? '—' : pct(r.avg_change), 'lk-num' + (r.avg_change > 0 ? ' up' : r.avg_change < 0 ? ' down' : '')),
-      cell(String(r.n_tickers), 'lk-num'),
+      cell(r.n_tickers === 1 ? '1 (한 종목)' : String(r.n_tickers), 'lk-num'),
       cell(String(r.n_with_data), 'lk-num'),
       out,
       cell(r.reason || '', 'lk-reason-cell'),
@@ -836,7 +1126,6 @@ dash.draw('theme-rows', (tb) => {
       themes: { status: 'ok', data: toRows(js.themes) },
     });
   } catch (e) {
-    ['meta', 'us_moves', 'kr_links', 'themes'].forEach(() => {});
     dash.load({ meta: { status: 'error' }, us_moves: { status: 'error' }, kr_links: { status: 'error' }, themes: { status: 'error' } });
     const m = document.getElementById('lk-msg');
     m.textContent = e.message === 'nodata'
@@ -844,6 +1133,7 @@ dash.draw('theme-rows', (tb) => {
       : '데이터를 불러오지 못했습니다. 잠시 후 새로고침해 주세요. (' + e.message + ')';
     m.hidden = false;
   }
+  if (dash.params().us && dash.data('us_moves').status === 'ok') document.getElementById('links').scrollIntoView({ block: 'start' });
   document.getElementById('lk-copy').addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(location.href); document.getElementById('lk-copy').textContent = '링크를 복사했습니다'; } catch (e) {}
   });

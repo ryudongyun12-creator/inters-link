@@ -1,34 +1,51 @@
 # -*- coding: utf-8 -*-
 """
-INTERS 미장 → 국장 연계 지도: 하루 두 번 갱신 (미장 마감 뒤, 국장 마감 뒤)
+INTERS 미장 → 국장 연계 지도: 시세를 받아 연계 점수와 대장주를 계산합니다.
 
-1) data/universe.csv 의 미국 종목(S&P 500 + 나스닥 100)과 data/links.csv 의 한국 종목 종가를 Yahoo Finance에서 받습니다.
-2) 가장 최근에 마감한 미국장 등락률과 가장 최근에 마감한 국장 등락률을 구합니다.
-   예상 반응 = 반응 배율 × 가장 최근 미국 등락률 (다음 국장 참고치)
-3) 연결된 종목 쌍마다 최근 미국 거래일 60일 동안의 커플링(상관계수·방향 일치율·반응 배율)을 계산합니다.
-4) 한국 종목 시세와 외국인 순매매는 네이버 금융(외국인·기관 매매 페이지)에서 받고, 미장이 움직인 다음 날
-   외국인이 그 종목을 사고팔았는지(외국인 연동)도 계산합니다. 네이버가 막히면 시세만 Yahoo로 받습니다.
+연계 종목을 고르는 순서
+1) 사업: data/us_biz.csv 와 data/kr_biz.csv 에서 같은 사업 묶음(data/groups.csv)에 든 한국 종목을 후보로 둡니다.
+   data/links.csv 에는 기사·소모임 자료로 확인한 직접 관계(공급망 등)만 둡니다.
+2) 연동: 최근 120 한국 거래일 동안 미국 종목과 실제로 같이 움직였는지 잽니다.
+3) 추세: 한국 종목 전체에서 지금 추세가 얼마나 강한지 잽니다.
+세 점수를 더해 순위를 매기고, 기준을 넘는 1위를 대장주로 표시합니다.
 
-    python link_scan.py state      # state/link.json 저장
+    python link_scan.py state px      # state/link.json, px/us/*.json, px/kr/*.json 저장
 """
 
 import csv
 import datetime as dt
-import io
 import json
-import re
 import os
+import re
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from zoneinfo import ZoneInfo
 
 import numpy as np
 import pandas as pd
+import requests
 
-WINDOW = 60       # 커플링을 재는 미국 거래일 수
-MIN_DAYS = 20     # 이보다 겹친 날이 적으면 계산하지 않음
+WINDOW = 120          # 연동을 재는 한국 거래일 수
+MIN_DAYS = 60         # 이보다 겹친 날이 적으면 계산하지 않음
+CHART_DAYS = 190      # 차트용으로 저장하는 거래일 수
 CHUNK = 100
+MIN_COVER = 0.9       # 미국 종목의 이 비율 이상에 시세가 있어야 정상으로 봄
+
+# 종합 점수 = 사업 30 + 연동 40 + 추세 30
+BIZ_POINT = {3: 30, 2: 20, 1: 10}
+LINK_FULL = 0.5       # 연동 값이 이 이상이면 연동 40점 만점
+LINK_OK = 0.2         # 대장주가 되려면 필요한 최소 연동 값
+LEAD_TREND = 50       # 대장주가 되려면 필요한 추세 순위(국내 주식 상위 절반)
+LEAD_VAL = 10         # 대장주가 되려면 필요한 하루 평균 거래대금(억 원)
+DISCOVER_MAX = 2      # 미국 종목마다 자동으로 찾아 넣는 한국 종목 수
+LEVEL_NAME = {3: "같은 사업", 2: "연관 사업", 1: "넓은 연관"}
+
 HERE = os.path.dirname(os.path.abspath(__file__))
+KST, NYT = ZoneInfo("Asia/Seoul"), ZoneInfo("America/New_York")
+HTTP = requests.Session()
+HTTP.headers["User-Agent"] = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                              "(KHTML, like Gecko) Chrome/124.0 Safari/537.36")
 
 
 def log(m):
@@ -36,21 +53,45 @@ def log(m):
 
 
 def read_csv(name):
+    if not os.path.exists(os.path.join(HERE, "data", name)):
+        if name == "themes.csv":      # 그날 재료를 적는 파일은 없어도 됨
+            return []
+        raise RuntimeError(f"data/{name} 파일이 없습니다.")
     with open(os.path.join(HERE, "data", name), encoding="utf-8-sig") as f:
         return [{k.strip(): (v or "").strip() for k, v in r.items()} for r in csv.DictReader(f)]
 
 
-def download(symbols):
-    """{심볼: 종가 Series} — 받지 못한 심볼은 빠짐."""
+def code6(c):
+    return c.zfill(6) if c.isdigit() else c
+
+
+def r2(x, n=2):
+    return None if x is None or not np.isfinite(x) else round(float(x), n)
+
+
+# ───── 거래일 ─────
+def closed_sessions(exchange, now, days=420):
+    """이미 마감한 거래일 목록(YYYY-MM-DD). 마감 20분 뒤부터 마감으로 봅니다."""
+    import exchange_calendars as xc
+
+    start = (now - dt.timedelta(days=days)).date().isoformat()
+    cal = xc.get_calendar(exchange, start=start)
+    closes = cal.closes
+    done = closes[(closes <= pd.Timestamp(now) - pd.Timedelta(minutes=20)).to_numpy()]
+    return [d.strftime("%Y-%m-%d") for d in done.index], cal
+
+
+# ───── 시세 ─────
+def download_us(symbols, sessions):
+    """{심볼: DataFrame[o,h,l,c,v]}. 마감하지 않은 날의 장중 값은 버립니다."""
     import yfinance as yf
 
-    out = {}
+    ok_days, out = set(sessions), {}
     for i in range(0, len(symbols), CHUNK):
-        batch = symbols[i:i + CHUNK]
-        data = None
+        batch, data = symbols[i:i + CHUNK], None
         for attempt in range(4):
             try:
-                data = yf.download(batch, period="9mo", interval="1d", auto_adjust=True,
+                data = yf.download(batch, period="14mo", interval="1d", auto_adjust=True,
                                    group_by="ticker", threads=True, progress=False)
                 if data is not None and not data.empty:
                     break
@@ -59,129 +100,150 @@ def download(symbols):
             time.sleep(10 * (attempt + 1))
         if data is None or data.empty:
             continue
-        if isinstance(data.columns, pd.MultiIndex):
-            have = set(data.columns.get_level_values(0))
-            frames = {s: data[s] for s in batch if s in have}
-        else:
-            frames = {batch[0]: data}
-        for s, d in frames.items():
-            c = d["Close"].dropna() if "Close" in d else pd.Series(dtype=float)
-            if len(c) > 5:
-                c.index = pd.to_datetime(c.index).strftime("%Y-%m-%d")
-                out[s] = c[~c.index.duplicated()]
-        log(f"  {min(i + CHUNK, len(symbols))}/{len(symbols)} 받음 (누적 {len(out)})")
+        have = set(data.columns.get_level_values(0))
+        for s in batch:
+            if s not in have:
+                continue
+            d = data[s][["Open", "High", "Low", "Close", "Volume"]].copy()
+            d.columns = list("ohlcv")
+            d.index = pd.to_datetime(d.index).strftime("%Y-%m-%d")
+            d = d[~d.index.duplicated()].dropna(subset=["c"])
+            d = d[d.index.isin(ok_days)]
+            if len(d) > 5:
+                out[s] = d
+        log(f"  미국 {min(i + CHUNK, len(symbols))}/{len(symbols)} (누적 {len(out)})")
         time.sleep(1)
     return out
 
 
-NAVER_PAGES = 5   # 외국인 매매 페이지 1쪽 = 약 20거래일
-UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"}
+def check_us(px, sessions):
+    """최근 거래일 가운데 시세가 빠진 날이 있으면 그 날짜 목록을 돌려줍니다."""
+    n = max(len(px), 1)
+    return [d for d in sessions[-5:] if sum(d in p.index for p in px.values()) / n < MIN_COVER]
 
 
-def _num(x):
-    s = str(x).replace(",", "").replace("+", "").replace("%", "").strip()
-    try:
-        return float(s)
-    except ValueError:
-        return np.nan
+def fill_from_hourly(px, days):
+    """Yahoo 일봉은 마감 뒤 한동안 최근 거래일이 빈칸으로 올 때가 있습니다. 그날만 1시간봉을 합쳐 채웁니다."""
+    import yfinance as yf
 
-
-ROW_RE = re.compile(r"<tr[^>]*>(.*?)</tr>", re.S | re.I)
-CELL_RE = re.compile(r"<t[dh][^>]*>(.*?)</t[dh]>", re.S | re.I)
-TAG_RE = re.compile(r"<[^>]+>")
-DATE_RE = re.compile(r"^(\d{4})[.\-/](\d{2})[.\-/](\d{2})$")
-DIAG = {"done": False}
-FLOW_START = (dt.date.today() - dt.timedelta(days=200)).strftime("%Y%m%d")
-FLOW_END = dt.date.today().strftime("%Y%m%d")
-
-
-def _frame(rows, cols):
-    if not rows:
-        return None
-    d = pd.DataFrame(rows, columns=["date"] + cols).drop_duplicates("date").sort_values("date").set_index("date")
-    return d if len(d) > 5 else None
-
-
-def _src_krx(code, requests):
-    """1순위: 한국거래소 투자자별 거래실적(pykrx). 외국인 순매수 금액(원)이 그대로 나옴."""
-    from pykrx import stock
-
-    df = stock.get_market_trading_value_by_date(FLOW_START, FLOW_END, code)
-    if df is None or df.empty:
-        return None, "KRX 0줄"
-    col = next((c for c in df.columns if "외국인" in str(c)), None)
-    if col is None:
-        return None, f"KRX 열 없음 {list(df.columns)[:6]}"
-    rows = [(pd.Timestamp(i).strftime("%Y-%m-%d"), np.nan, float(v) / 1e8, np.nan) for i, v in df[col].items()]
-    return _frame(rows, ["close", "f_val", "f_hold"]), f"KRX {len(rows)}줄"
-
-
-def _src_sisejson(code, requests):
-    """2순위: 네이버 일별 시세 API. 종가와 외국인 지분율(소진율) → 지분율 변화로 외국인 매매를 대신 잼."""
-    url = (f"https://api.finance.naver.com/siseJson.naver?symbol={code}&requestType=1"
-           f"&startTime={FLOW_START}&endTime={FLOW_END}&timeframe=day")
-    r = requests.get(url, headers={**UA, "Referer": "https://finance.naver.com/"}, timeout=20)
-    txt = r.content.decode("utf-8", errors="ignore")
-    if not re.search(r'"\d{8}"', txt):
-        txt = r.content.decode("euc-kr", errors="ignore")
-    rows = []
-    for ds, rest in re.findall(r'\[\s*"(\d{8})"\s*,([^\]]*)\]', txt):
-        v = [_num(x) for x in rest.split(",")]
-        if len(v) >= 6:
-            rows.append((f"{ds[:4]}-{ds[4:6]}-{ds[6:]}", v[3], np.nan, v[5]))
-    return _frame(rows, ["close", "f_val", "f_hold"]), f"일별시세API 응답 {r.status_code}, {len(rows)}줄"
-
-
-def _src_pc(code, requests):
-    """3순위: 네이버 PC 외국인·기관 매매 페이지. 날짜 칸을 찾고 그 뒤 칸 순서로 읽음."""
-    rows, note = [], ""
-    for page in range(1, NAVER_PAGES + 1):
-        url = f"https://finance.naver.com/item/frgn.naver?code={code}&page={page}"
-        r = requests.get(url, headers={**UA, "Referer": f"https://finance.naver.com/item/main.naver?code={code}"}, timeout=20)
-        html = r.content.decode("euc-kr", errors="ignore")
-        if "외국인" not in html:
-            html = r.content.decode("utf-8", errors="ignore")
-        got = []
-        for tr in ROW_RE.findall(html):
-            cells = [TAG_RE.sub("", c).replace("&nbsp;", " ").strip() for c in CELL_RE.findall(tr)]
-            k = next((i for i, c in enumerate(cells) if DATE_RE.match(c)), None)
-            if k is None or len(cells) - k < 9:
+    todo = sorted(s for s, p in px.items() if any(d not in p.index for d in days))
+    filled = 0
+    for i in range(0, len(todo), CHUNK):
+        batch = todo[i:i + CHUNK]
+        try:
+            data = yf.download(batch, period="1mo", interval="1h", auto_adjust=True, prepost=False,
+                               group_by="ticker", threads=True, progress=False)
+        except Exception as e:
+            log(f"  1시간봉 오류({type(e).__name__})")
+            continue
+        if data is None or data.empty:
+            continue
+        have = set(data.columns.get_level_values(0))
+        for s in batch:
+            if s not in have:
                 continue
-            y, m, d = DATE_RE.match(cells[k]).groups()
-            after = cells[k + 1:]
-            close, fnet, hold = _num(after[0]), _num(after[5]), _num(after[7])
-            got.append((f"{y}-{m}-{d}", close, fnet * close / 1e8 if np.isfinite(fnet) else np.nan, hold))
-        if page == 1:
-            title = re.search(r"<title>(.*?)</title>", html, re.S)
-            note = (f"PC 응답 {r.status_code}, {len(r.content):,}바이트, 제목 '{(title.group(1).strip() if title else '')[:30]}', "
-                    f"'외국인' {'있음' if '외국인' in html else '없음'}, 날짜 {len(re.findall(r'\d{4}\.\d{2}\.\d{2}', html))}개, 1쪽 {len(got)}줄")
-        if not got:
-            break
-        rows += got
-        time.sleep(0.25)
-    return _frame(rows, ["close", "f_val", "f_hold"]), note
+            h = data[s].dropna(subset=["Close"])
+            day = pd.DatetimeIndex(h.index).tz_convert(NYT).strftime("%Y-%m-%d")
+            for d in days:
+                q = h[day == d]
+                if d in px[s].index or q.empty:
+                    continue
+                px[s].loc[d] = [q["Open"].iloc[0], q["High"].max(), q["Low"].min(), q["Close"].iloc[-1], q["Volume"].sum()]
+                filled += 1
+            px[s] = px[s].sort_index()
+
+    def official(s):      # 1시간봉에는 마감 동시호가가 빠지므로 종가는 Yahoo가 따로 주는 정규장 종가로 바꿈
+        try:
+            m = HTTP.get(f"https://query1.finance.yahoo.com/v8/finance/chart/{s}?range=5d&interval=1d", timeout=15).json()["chart"]["result"][0]["meta"]
+            return dt.datetime.fromtimestamp(m["regularMarketTime"], NYT).date().isoformat(), float(m["regularMarketPrice"])
+        except Exception:
+            return None
+
+    with ThreadPoolExecutor(4) as ex:
+        for s, q in zip(todo, ex.map(official, todo)):
+            if q and q[0] in days and q[0] in px[s].index:
+                px[s].loc[q[0], "c"] = q[1]
+                px[s].loc[q[0], "h"] = max(px[s].loc[q[0], "h"], q[1])
+                px[s].loc[q[0], "l"] = min(px[s].loc[q[0], "l"], q[1])
+    log(f"  1시간봉으로 채운 값 {filled}개 (거래일 {days})")
+
+
+def korea_list():
+    """네이버 금융의 업종별 목록에서 국내 상장 주식 전체를 받습니다. {코드: (이름, 업종, 시장, 시가총액 억 원)}"""
+    base = "https://m.stock.naver.com/api/stocks/industry"
+    groups = HTTP.get(f"{base}?page=1&pageSize=100", timeout=20).json()["groups"]
+    out = {}
+
+    def one(g):
+        rows, page = [], 1
+        while True:
+            s = HTTP.get(f"{base}/{g['no']}?page={page}&pageSize=100", timeout=20).json().get("stocks") or []
+            rows += s
+            if len(s) < 100:
+                return g["name"], rows
+            page += 1
+
+    with ThreadPoolExecutor(6) as ex:
+        for ind, rows in ex.map(one, groups):
+            for s in rows:
+                if s.get("stockEndType") != "stock" or re.search(r"(우[A-Z]?|우\(전환\)|스팩\d*호?)$", s["stockName"]):
+                    continue      # ETF·ETN·우선주·스팩 제외
+                try:
+                    cap = float(str(s["marketValue"]).replace(",", ""))
+                except ValueError:
+                    cap = 0.0
+                out[s["itemCode"]] = (s["stockName"], ind, s["stockExchangeType"]["nameEng"], cap)
+    return out
+
+
+def korea_price(code, days, today):
+    """네이버 일별 시세. DataFrame[o,h,l,c,v,hold] (hold = 외국인 지분율)"""
+    start = (dt.date.fromisoformat(today) - dt.timedelta(days=430)).strftime("%Y%m%d")
+    url = (f"https://api.finance.naver.com/siseJson.naver?symbol={code}&requestType=1"
+           f"&startTime={start}&endTime={today.replace('-', '')}&timeframe=day")
+    for attempt in range(3):
+        try:
+            txt = HTTP.get(url, timeout=20).text
+            rows = []
+            for ds, rest in re.findall(r'\[\s*"(\d{8})"\s*,([^\]]*)\]', txt):
+                v = [float(x) if x.strip() else np.nan for x in rest.split(",")]
+                rows.append([f"{ds[:4]}-{ds[4:6]}-{ds[6:]}"] + (v + [np.nan] * 6)[:6])
+            if rows:
+                d = pd.DataFrame(rows, columns=["d", *"ohlcv", "hold"]).drop_duplicates("d").set_index("d").sort_index()
+                d = d[d.index <= days]
+                halted = d["o"] == 0          # 거래정지일은 시가·고가·저가가 0으로 옴
+                for k in "ohl":
+                    d.loc[halted, k] = d.loc[halted, "c"]
+                return d[d["c"] > 0]
+        except Exception:
+            pass
+        time.sleep(1 + attempt)
+    return None
 
 
 def korea_flow(code):
-    """외국인 수급(가능하면 시세도): 출처를 차례로 시도. (DataFrame[close, f_val(억 원), f_hold(%)], 출처) 또는 (None, '')"""
-    import requests
-
-    notes = []
-    for name, fn in (("KRX", _src_krx), ("네이버 일별시세", _src_sisejson), ("네이버 PC", _src_pc)):
+    """외국인 순매수 금액(억 원) = 순매수 수량 × 종가. 최근 60거래일."""
+    for attempt in range(3):
         try:
-            d, note = fn(code, requests)
-        except Exception as e:
-            d, note = None, f"{name} 오류 {type(e).__name__}: {str(e)[:60]}"
-        notes.append(note)
-        if d is not None and (d["f_val"].notna().sum() > 5 or d["f_hold"].notna().sum() > 5):
-            if not DIAG["done"]:
-                log(f"[외국인 수급 진단] {code}: " + " / ".join(notes) + f" → 성공({name})")
-                DIAG["done"] = True
-            return d, name
-    if not DIAG["done"]:
-        log(f"[외국인 수급 진단] {code}: " + " / ".join(notes) + " → 실패")
-        DIAG["done"] = True
-    return None, ""
+            j = HTTP.get(f"https://m.stock.naver.com/api/stock/{code}/trend?pageSize=60", timeout=20).json()
+            num = lambda s: float(str(s).replace(",", "").replace("+", ""))
+            s = {f"{r['bizdate'][:4]}-{r['bizdate'][4:6]}-{r['bizdate'][6:]}":
+                 num(r["foreignerPureBuyQuant"]) * num(r["closePrice"]) / 1e8 for r in j}
+            return pd.Series(s, dtype=float).sort_index()
+        except Exception:
+            time.sleep(1 + attempt)
+    return None
+
+
+def pmap(fn, items, label, workers=8):
+    out = {}
+    with ThreadPoolExecutor(workers) as ex:
+        for k, (it, v) in enumerate(zip(items, ex.map(fn, items)), start=1):
+            if v is not None and len(v) > 5:
+                out[it] = v
+            if k % 500 == 0:
+                log(f"  {label} {k}/{len(items)}")
+    return out
 
 
 def market_caps(symbols):
@@ -192,188 +254,278 @@ def market_caps(symbols):
     for s in symbols:
         for attempt in range(2):
             try:
-                fi = yf.Ticker(s).fast_info
-                v = getattr(fi, "market_cap", None) or fi["market_cap"]
+                v = yf.Ticker(s).fast_info["market_cap"]
                 if v and float(v) > 0:
                     caps[s] = float(v)
                 break
             except Exception:
-                time.sleep(2)
-        time.sleep(0.2)
+                time.sleep(1)
     return caps
 
 
-def r2(x, n=2):
-    return None if x is None or not np.isfinite(x) else round(float(x), n)
+# ───── 계산 ─────
+def corr(x, y):
+    m = np.isfinite(x) & np.isfinite(y)
+    if m.sum() < MIN_DAYS or np.std(x[m]) == 0 or np.std(y[m]) == 0:
+        return np.nan
+    return float(np.corrcoef(x[m], y[m])[0, 1])
+
+
+def minus_market(r, m):
+    """시장 전체 움직임으로 설명되는 부분을 뺀 등락."""
+    ok = np.isfinite(r) & np.isfinite(m)
+    if ok.sum() < MIN_DAYS or np.var(m[ok]) == 0:
+        return np.full_like(r, np.nan)
+    b = np.cov(r[ok], m[ok], ddof=1)[0, 1] / np.var(m[ok], ddof=1)
+    return r - b * m
+
+
+def trend_scores(close, value):
+    """국내 종목 전체에서의 추세 점수(0~100). 20·60·120일 등락률과 52주 고점까지 거리의 순위를 평균해 다시 순위로 바꿉니다."""
+    c = close.ffill(limit=5)
+    last = c.iloc[-1]
+    parts = pd.DataFrame({
+        "r20": last / c.iloc[-21] - 1, "r60": last / c.iloc[-61] - 1, "r120": last / c.iloc[-121] - 1,
+        "hi": last / c.iloc[-250:].max() - 1})
+    pool = value[value >= 5].index.intersection(parts.dropna().index)     # 하루 거래대금 5억 원 이상끼리 비교
+    base = parts.loc[pool].rank(pct=True).mean(axis=1).sort_values()
+    # 비교 대상 밖의 종목도 같은 잣대로 매김
+    ranks = pd.DataFrame({k: np.searchsorted(np.sort(parts.loc[pool, k].to_numpy()), parts[k].to_numpy(), side="right") / len(pool)
+                          for k in parts}, index=parts.index).where(parts.notna())
+    avg = ranks.mean(axis=1, skipna=False)
+    score = pd.Series(np.searchsorted(base.to_numpy(), avg.to_numpy(), side="right") / len(base) * 100,
+                      index=avg.index).where(avg.notna())
+    return score, parts * 100
+
+
+def save_json(path, obj):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path + ".tmp", "w", encoding="utf-8") as f:
+        json.dump(obj, f, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+    os.replace(path + ".tmp", path)
+
+
+def save_chart(path, d, digits):
+    d = d.tail(CHART_DAYS)
+    cols = {k: [r2(v, digits) if digits else (None if not np.isfinite(v) else int(v)) for v in d[k]] for k in "ohlc"}
+    save_json(path, {"d": list(d.index), **cols, "v": [int(v) if np.isfinite(v) else 0 for v in d["v"]]})
 
 
 def main():
     state = sys.argv[1] if len(sys.argv) > 1 else "state"
-    sp = read_csv("universe.csv")
-    links = [r for r in read_csv("links.csv") if r.get("us_ticker") and r.get("kr_name")]
-    themes = read_csv("themes.csv")
-    log(f"미국 {len(sp)}개, 연계 {len(links)}줄")
+    pxdir = sys.argv[2] if len(sys.argv) > 2 else "px"
+    now = dt.datetime.now(dt.timezone.utc)
+    universe, groups = read_csv("universe.csv"), read_csv("groups.csv")
+    us_biz = {r["ticker"]: r for r in read_csv("us_biz.csv")}
+    kr_biz, proven, themes = read_csv("kr_biz.csv"), read_csv("links.csv"), read_csv("themes.csv")
+    for r in kr_biz + proven:
+        r["kr_code"] = code6(r["kr_code"])
+    curated = {r["kr_code"]: r["kr_name"] for r in proven + kr_biz}
 
-    # 미국
-    ysym = {r["ticker"]: r["ticker"].replace(".", "-") for r in sp}
-    us_px = download(sorted(set(ysym.values())))
-    us_ret = pd.DataFrame({t: us_px[s].pct_change() * 100 for t, s in ysym.items() if s in us_px})
-    log(f"미국 시세 {us_ret.shape[1]}개")
-    ndx = [r for r in sp if r.get("in_ndx100") == "Y"]
+    # 1) 미국 시세: 마감한 날만 쓰고, 최근 거래일이 빠졌으면 기다렸다 다시 받음
+    us_days, _ = closed_sessions("XNYS", now)
+    kr_days, kr_cal = closed_sessions("XKRX", now)
+    ysym = {r["ticker"]: r["ticker"].replace(".", "-") for r in universe}
+    log(f"미국 {len(ysym)}개, 마지막 마감일: 미국 {us_days[-1]}, 한국 {kr_days[-1]}")
+    for attempt in range(3):
+        upx = download_us(sorted(set(ysym.values())) + ["SPY"], us_days)
+        bad = check_us(upx, us_days) if len(upx) >= len(ysym) * MIN_COVER else us_days[-1:]
+        if bad and len(upx) >= len(ysym) * MIN_COVER:
+            log(f"  일봉에 빠진 미국 거래일 {bad}, 1시간봉으로 채웁니다.")
+            fill_from_hourly(upx, bad)
+            bad = check_us(upx, us_days)
+        if not bad:
+            break
+        log(f"  시세가 빠진 미국 거래일 {bad}, 3분 뒤 다시 받습니다.")
+        if attempt < 2:
+            time.sleep(180)
+    if bad:
+        raise RuntimeError(f"미국 시세가 빠진 거래일이 있어 갱신하지 않습니다: {bad}")
+    upx = {t: upx[s] for t, s in {**ysym, "SPY": "SPY"}.items() if s in upx}
+    us_c = pd.DataFrame({t: p["c"] for t, p in upx.items()}).reindex(us_days).dropna(how="all")
+    us_ret = us_c.pct_change(fill_method=None) * 100      # 바로 앞 거래일 시세가 없으면 빈칸
+    d_us = us_days[-1]
+
+    # 2) 한국 시세: 국내 주식 전체 (추세 순위와 자동 발굴에 사용)
+    try:
+        listing = korea_list()
+    except Exception as e:
+        log(f"국내 종목 목록을 받지 못해 등록된 종목만 계산합니다 ({type(e).__name__})")
+        listing = {}
+    codes = sorted(set(curated) | {c for c, v in listing.items() if v[3] >= 500})
+    kpx = pmap(lambda c: korea_price(c, kr_days[-1], kr_days[-1]), codes + ["KOSPI", "KOSDAQ"], "한국")
+    if "KOSPI" not in kpx or "KOSDAQ" not in kpx or len(kpx) < len(codes) * 0.8:
+        raise RuntimeError(f"한국 시세를 충분히 받지 못했습니다 ({len(kpx)}/{len(codes)}).")
+    d_kr = kpx["KOSPI"].index[-1]
+    kr_idx = list(kpx["KOSPI"].index)
+    kr_c = pd.DataFrame({c: p["c"] for c, p in kpx.items()}).reindex(kr_idx)
+    val20 = pd.Series({c: float((p["c"] * p["v"]).reindex(kr_idx[-20:]).fillna(0).mean() / 1e8) for c, p in kpx.items()})
+    stocks = [c for c in kr_c if c not in ("KOSPI", "KOSDAQ")]
+    trend, parts = trend_scores(kr_c[stocks], val20[stocks])
+    log(f"한국 시세 {len(stocks)}개, 받지 못한 등록 종목: {[curated[c] for c in curated if c not in kpx]}")
+    flow = pmap(korea_flow, sorted(c for c in curated if c in kpx), "외국인", 6)
+    log(f"외국인 순매수 {len(flow)}개")
+
+    # 3) 짝짓기: 한국 거래일마다 그 전에 마감한 가장 최근 미국장을 붙임 (휴장이 끼면 그 사이 등락을 합침)
+    pos = np.searchsorted(np.array(us_c.index), np.array(kr_idx)) - 1
+    keep = pos >= 0
+    days = np.array(kr_idx)[keep]
+    ua = np.log(us_c.iloc[pos[keep]].set_axis(days))
+    ka = np.log(kr_c.loc[days])
+    same_us = np.r_[True, pos[keep][1:] == pos[keep][:-1]]      # 새 미국장이 없던 한국 거래일은 제외
+    ud, kd = ua.diff(), ka.diff()
+    ud.loc[same_us] = np.nan
+    u5, k5 = ua.diff(5), ka.diff(5)
+    ud, kd, u5, k5 = (x.iloc[-WINDOW:] for x in (ud, kd, u5, k5))
+    win = list(ud.index)
+    U, K, U5, K5 = ({c: x[c].to_numpy(dtype=float) for c in x} for x in (ud, kd, u5, k5))
+    Um = {t: minus_market(v, U["SPY"]) for t, v in U.items()}
+    Km = {c: minus_market(v, K["KOSPI" if listing.get(c, ("", "", "KOSPI"))[2] == "KOSPI" else "KOSDAQ"]) for c, v in K.items()}
+    half = len(win) // 2
+
+    def measure(t, c):
+        """연동 값과 세부 수치."""
+        if t not in U or c not in K:
+            return None
+        day, week = corr(U[t], K[c]), corr(U5[t], K5[c])
+        own = corr(Um[t], Km[c])
+        if not np.isfinite(day + week + own):
+            return None
+        x, y = Um[t], Km[c]
+        ok = np.isfinite(x) & np.isfinite(y)
+        h = [np.corrcoef(x[s][ok[s]], y[s][ok[s]])[0, 1] if ok[s].sum() > 20 else np.nan
+             for s in (slice(0, half), slice(half, None))]
+        m = np.isfinite(U[t]) & np.isfinite(K[c])
+        ux, ky = U[t][m], K[c][m]
+        nz = (ux != 0) & (ky != 0)
+        return {"day": day, "week": week, "own": own, "link": 0.4 * day + 0.4 * week + 0.2 * own,
+                "steady": bool(own >= 0.18 and min(h) > 0),      # 0.18 = 120일 표본에서 우연으로 보기 어려운 수준
+                "both": bool(min(h) >= 0.1),
+                "hit": float((np.sign(ux[nz]) == np.sign(ky[nz])).mean() * 100) if nz.any() else np.nan,
+                "beta": float(np.cov(ux, ky, ddof=1)[0, 1] / np.var(ux, ddof=1)), "n": int(m.sum())}
+
+    def score(level, m, c):
+        s_biz = BIZ_POINT[level]
+        s_link = 40 * float(np.clip((m["link"] if m else 0) / LINK_FULL, 0, 1))
+        tr = trend.get(c, np.nan)
+        s_trend = 30 * (tr / 100 if np.isfinite(tr) else 0)
+        return s_biz, s_link, s_trend
+
+    # 4) 후보: 같은 사업 묶음 + 확인된 직접 관계 + 같은 업종에서 자동 발굴
+    gdef = {g["group"]: g for g in groups}
+    by_group = {}
+    for r in kr_biz:
+        by_group.setdefault(r["group"], []).append(r)
+    by_us = {}
+    for r in proven:
+        by_us.setdefault(r["us_ticker"], {})[r["kr_code"]] = r
+    link_rows, used_kr, n_found = [], set(), 0
+    for u in universe:
+        t = u["ticker"]
+        g = gdef.get(us_biz[t]["group"]) if t in us_biz else None
+        cand = {}
+        for r in by_group.get(g["group"], []) if g else []:
+            cand[r["kr_code"]] = dict(name=r["kr_name"], level=int(r["level"]), rel=LEVEL_NAME[int(r["level"])], biz=r["biz"], note="", basis="사업 비교")
+        for c, r in by_us.get(t, {}).items():
+            e = cand.setdefault(c, dict(name=r["kr_name"], level=2 if r["relation"] in ("공급망", "업황 공유", "투자 수혜") else 1,
+                                        rel=r["relation"], biz="", note="", basis=r["basis"]))
+            e["note"], e["basis"] = r["note"], r["basis"]
+            if r["relation"] == "공급망":
+                e["rel"], e["level"] = "공급망", max(e["level"], 2)
+        found = []
+        for c, v in (listing.items() if g and g["discover_industries"] else []):
+            if v[1] in g["discover_industries"].split(";") and c not in cand and c in K and val20[c] >= LEAD_VAL:
+                m = measure(t, c)
+                if m and m["link"] >= 0.3 and m["steady"] and m["both"]:
+                    found.append((m["link"], c, v))
+        for _, c, v in sorted(found, reverse=True)[:DISCOVER_MAX]:
+            cand[c] = dict(name=v[0], level=1, rel="자동 발굴", biz=f"네이버 업종 '{v[1]}'", note="시세로 찾은 종목이라 사업 연관은 직접 확인이 필요합니다", basis="시세")
+            n_found += 1
+
+        rows = []
+        for c, e in cand.items():
+            if c not in kpx:
+                continue
+            m = measure(t, c)
+            sb, sl, st = score(e["level"], m, c)
+            rows.append((sb + sl + st, sb, sl, st, m, c, e))
+        # 대장주 조건(같은·연관 사업, 연동 확인, 추세 상위 절반, 거래대금)을 갖춘 종목을 먼저, 그 안에서 종합 점수 순
+        fit = lambda x: (x[6]["level"] >= 2 and x[4] is not None and x[4]["link"] >= LINK_OK
+                         and trend.get(x[5], 0) >= LEAD_TREND and val20[x[5]] >= LEAD_VAL)
+        linked = lambda x: x[4] is not None and x[4]["link"] >= LINK_OK
+        rows.sort(key=lambda x: (not fit(x), not linked(x), -x[0]))
+        lead = rows[0][5] if rows and fit(rows[0]) else None
+        us_1d = us_ret.at[d_us, t] if t in us_ret else np.nan
+        for rank, (tot, sb, sl, st, m, c, e) in enumerate(rows, start=1):
+            used_kr.add(c)
+            m = m or {}
+            f = flow.get(c)
+            fc = np.nan
+            if f is not None and t in U:
+                fx = f.reindex(win).to_numpy(dtype=float)
+                ok = np.isfinite(fx) & np.isfinite(U[t])
+                if ok.sum() >= 40 and np.std(fx[ok]) > 0:
+                    fc = float(np.corrcoef(U[t][ok], fx[ok])[0, 1])
+            p = parts.loc[c] if c in parts.index else {}
+            hold = kpx[c]["hold"].dropna()
+            link_rows.append([
+                f"{t}-{c}", t, e["name"], c, e["rel"], e["level"], e["biz"], e["note"], e["basis"],
+                r2(m["beta"] * us_1d) if m and np.isfinite(us_1d) else None,
+                r2(kr_c[c].pct_change(fill_method=None).iloc[-1] * 100),
+                r2(m.get("day", np.nan)), r2(m.get("week", np.nan)), r2(m.get("own", np.nan)), r2(m.get("link", np.nan)), m.get("steady", False),
+                r2(m.get("hit", np.nan), 0), r2(m.get("beta", np.nan)), m.get("n", 0),
+                r2(tot, 1), sb, r2(sl, 1), r2(st, 1), r2(trend.get(c, np.nan), 0),
+                r2(p.get("r20", np.nan), 1), r2(p.get("r60", np.nan), 1), r2(p.get("r120", np.nan), 1), r2(p.get("hi", np.nan), 1),
+                r2(val20[c], 0), rank, c == lead,
+                r2(fc), r2(f.iloc[-1], 1) if f is not None else None, r2(f.iloc[-5:].sum(), 1) if f is not None else None,
+                r2(hold.iloc[-1]) if len(hold) else None])
+    log(f"연계 {len(link_rows)}쌍, 자동 발굴 {n_found}쌍")
+
+    # 5) 미국 종목 표
+    ndx = [r for r in universe if r.get("in_ndx100") == "Y"]
     caps = market_caps([ysym[r["ticker"]] for r in ndx])
-    log(f"나스닥 100 시가총액 {len(caps)}/{len(ndx)}개")
-
-    # 한국: 외국인 수급은 KRX → 네이버 일별시세 → 네이버 PC 순서로, 시세는 거기서 받거나 Yahoo로
-    codes = sorted({r["kr_code"].zfill(6) if r["kr_code"].isdigit() else r["kr_code"] for r in links if r["kr_code"]})
-    kr_close, kr_flow, srcs = {}, {}, {}
-    for k, c in enumerate(codes, start=1):
-        d, src = korea_flow(c)
-        if d is not None:
-            kr_flow[c] = d
-            srcs[src] = srcs.get(src, 0) + 1
-            if d["close"].notna().sum() > 5:
-                kr_close[c] = d["close"].dropna()
-        if k % 25 == 0:
-            log(f"  한국 {k}/{len(codes)} (외국인 {len(kr_flow)}, 출처 {srcs})")
-        time.sleep(0.3)
-    log(f"외국인 수급 출처별 종목 수: {srcs or '없음'}")
-    left = [c for c in codes if c not in kr_close]
-    if left:
-        log(f"시세를 Yahoo로 받을 종목 {len(left)}개")
-        ypx = download([c + ".KS" for c in left])
-        left2 = [c for c in left if c + ".KS" not in ypx]
-        ypx.update(download([c + ".KQ" for c in left2]) if left2 else {})
-        for c in left:
-            s = ypx.get(c + ".KS", ypx.get(c + ".KQ"))
-            if s is not None:
-                kr_close[c] = s
-        # Yahoo에도 없는 종목(새 형식 종목코드 등)은 네이버 일별 시세로
-        import requests
-        for c in [c for c in left if c not in kr_close]:
-            try:
-                d, _ = _src_sisejson(c, requests)
-                if d is not None and d["close"].notna().sum() > 5:
-                    kr_close[c] = d["close"].dropna()
-            except Exception:
-                pass
-    kr_ret = pd.DataFrame({c: s.sort_index().pct_change() * 100 for c, s in kr_close.items()})
-    # 외국인 흐름: 순매수 금액(억 원)이 있으면 그것, 없으면 지분율 변화(%p)
-    fser = {}
-    for c, d in kr_flow.items():
-        fser[c] = d["f_val"] if d["f_val"].notna().sum() > 5 else d["f_hold"].diff()
-    kr_fval = pd.DataFrame(fser).sort_index()
-    log(f"한국 시세 {kr_ret.shape[1]}/{len(codes)}개, 외국인 {len(kr_flow)}개, 시세 못 받은 종목코드: {[c for c in codes if c not in kr_close]}")
-    if us_ret.empty or kr_ret.empty:
-        raise RuntimeError("시세를 받지 못했습니다.")
-
-    # 거래일 (종목의 절반 이상이 거래한 날)
-    us_days = [d for d in us_ret.index if us_ret.loc[d].notna().mean() > 0.5]
-    kr_days = [d for d in kr_ret.index if kr_ret.loc[d].notna().mean() > 0.5]
-    us_ret, kr_ret = us_ret.loc[us_days].sort_index(), kr_ret.loc[kr_days].sort_index()
-    kr_days = list(kr_ret.index)
-    nxt = {}
-    for d in us_ret.index:
-        later = [k for k in kr_days if k > d]
-        if later:
-            nxt[d] = later[0]
-    usable = [d for d in us_ret.index if d in nxt]
-    if not usable:
-        raise RuntimeError("미국 거래일 다음의 한국 거래일이 없습니다.")
-    d_us = list(us_ret.index)[-1]            # 가장 최근에 마감한 미국장
-    d_kr = kr_days[-1]                        # 가장 최근에 마감한 국장
-    reacted = d_kr > d_us                     # 그 미국장에 대한 국장 반응이 이미 나왔는지
-    nd = dt.date.fromisoformat(d_us) + dt.timedelta(days=1)
-    while nd.weekday() >= 5:
-        nd += dt.timedelta(days=1)
-    next_kr = d_kr if reacted else nd.isoformat()   # 예상 반응이 가리키는 국장 날짜 (휴장일은 반영 안 함)
-    win = usable[-WINDOW:]
-    log(f"기준: 미국 {d_us} 마감, 한국 {d_kr} 마감, 예상 반응 대상 국장 {next_kr}, 커플링 기간 {win[0]} ~ {win[-1]} ({len(win)}일)")
-
-    # 미국 종목 표
     us_rows = []
-    for r in sp:
-        v = us_ret.at[d_us, r["ticker"]] if r["ticker"] in us_ret else np.nan
+    for r in universe:
+        t = r["ticker"]
+        v = us_ret.at[d_us, t] if t in us_ret else np.nan
         w = float(r["sp_weight"]) if r.get("sp_weight") else None
-        cap = None
-        if r.get("in_ndx100") == "Y":
-            # 시가총액을 못 받으면 S&P 비중으로 어림 (S&P 전체 약 68조 달러), 그것도 없으면 500억 달러
-            cap = caps.get(ysym[r["ticker"]]) or (w * 6.8e11 if w else 5e10)
-        us_rows.append([r["ticker"], r["company"], r["sector"], r["sub_industry"], r["theme"],
-                        w, r2(cap / 1e9, 4) if cap else None, r2(v),
-                        "Yahoo Finance 종가" if np.isfinite(v) else "시세 없음",
-                        r.get("in_sp500") == "Y", r.get("in_ndx100") == "Y"])
+        cap = (caps.get(ysym[t]) or (w * 6.8e11 if w else 5e10)) if r.get("in_ndx100") == "Y" else None
+        us_rows.append([t, r["company"], r["sector"], r["sub_industry"], us_biz.get(t, {}).get("group") or r["theme"],
+                        us_biz.get(t, {}).get("biz", ""), w, r2(cap / 1e9, 4) if cap else None, r2(v),
+                        "Yahoo Finance 종가" if np.isfinite(v) else "시세 없음", r.get("in_sp500") == "Y", r.get("in_ndx100") == "Y"])
 
-    # 연계 쌍 표
-    kr_last = {c: kr_ret.at[d_kr, c] for c in kr_ret.columns}
-    # 종목별 외국인 요약 (가장 최근 한국 마감까지)
-    fsum = {}
-    for c, d in kr_flow.items():
-        v = d["f_val"].dropna()
-        h = d["f_hold"].dropna()
-        fsum[c] = (v.iloc[-1] if len(v) else np.nan, v.iloc[-5:].sum() if len(v) else np.nan,
-                   h.iloc[-1] if len(h) else np.nan, (h.iloc[-1] - h.iloc[-6]) if len(h) >= 6 else np.nan)
-    f_date = max((d.dropna(how="all", subset=["f_val", "f_hold"]).index[-1] for d in kr_flow.values()), default=None)
-    us_last = {t: us_ret.at[d_us, t] for t in us_ret.columns}
-    link_rows = []
-    for i, r in enumerate(links, start=1):
-        t, c = r["us_ticker"], (r["kr_code"].zfill(6) if r["kr_code"].isdigit() else r["kr_code"])
-        corr = hit = beta = fcorr = fhit = None
-        n = 0
-        if t in us_ret and c in kr_ret:
-            x = us_ret.loc[win, t].to_numpy(dtype=float)
-            y = np.array([kr_ret.at[nxt[d], c] for d in win], dtype=float)
-            m = ~(np.isnan(x) | np.isnan(y))
-            x, y = x[m], y[m]
-            n = int(len(x))
-            if n >= MIN_DAYS and np.std(x) > 0 and np.std(y) > 0:
-                corr = float(np.corrcoef(x, y)[0, 1])
-                nz = (x != 0) & (y != 0)
-                hit = float((np.sign(x[nz]) == np.sign(y[nz])).mean() * 100) if nz.any() else None
-                beta = float(np.cov(x, y, ddof=1)[0, 1] / np.var(x, ddof=1))
-        if t in us_ret and c in kr_fval:
-            # 외국인 연동: 미국 하루 등락 vs 다음 한국 거래일 외국인 순매수 금액
-            x = us_ret.loc[win, t].to_numpy(dtype=float)
-            y = np.array([kr_fval.at[nxt[d], c] if nxt[d] in kr_fval.index else np.nan for d in win], dtype=float)
-            m = ~(np.isnan(x) | np.isnan(y))
-            x, y = x[m], y[m]
-            if len(x) >= MIN_DAYS and np.std(x) > 0 and np.std(y) > 0:
-                fcorr = float(np.corrcoef(x, y)[0, 1])
-                nz = (x != 0) & (y != 0)
-                fhit = float((np.sign(x[nz]) == np.sign(y[nz])).mean() * 100) if nz.any() else None
-        u = us_last.get(t, np.nan)
-        expected = beta * u if (beta is not None and np.isfinite(u)) else None
-        fs = fsum.get(c, (np.nan,) * 4)
-        link_rows.append([f"{t}-{i}", t, r["kr_name"], c, r["relation"], r["note"], r["basis"],
-                          r2(expected) if expected is not None else None, r2(kr_last.get(c, np.nan)),
-                          r2(corr), r2(hit, 0) if hit is not None else None, r2(beta), n,
-                          r2(fcorr), r2(fhit, 0) if fhit is not None else None,
-                          r2(fs[0], 1), r2(fs[1], 1), r2(fs[2], 2), r2(fs[3], 2)])
-
-    # 연계 섹터 전체 목록 + 그날(미국 거래일) 재료가 적혀 있으면 함께
     reason = {r["theme"]: (r["reason"], r.get("source", "")) for r in themes if r.get("date") == d_us and r.get("reason")}
-    order = list(dict.fromkeys(r["theme"] for r in sp))
-    th_rows = [[t, *reason.get(t, ("", ""))] for t in order]
-    now = dt.datetime.now(ZoneInfo("Asia/Seoul"))
+    order = list(dict.fromkeys(r[4] for r in us_rows))
+    nxt = [d.strftime("%Y-%m-%d") for d in kr_cal.sessions if d.strftime("%Y-%m-%d") > d_us]
+    kst = now.astimezone(KST)
+    # 다음 미장 마감 갱신(+4시간)까지 새 데이터가 없으면 화면에 경고를 띄움
+    import exchange_calendars as xc
+    ny = xc.get_calendar("XNYS")
+    after = ny.closes[ny.closes > pd.Timestamp(now)]
+    stale = (after.iloc[0] + pd.Timedelta(hours=4)).timestamp() if len(after) else None
+    f_date = max((f.index[-1] for f in flow.values()), default=None)
     out = {
-        "meta": {"us_date": d_us, "kr_date": d_kr, "next_kr_date": next_kr, "reacted": bool(reacted),
-                 "window_start": win[0], "window_end": win[-1],
-                 "window_days": len(win), "generated_kst": now.strftime("%Y-%m-%d %H:%M"), "price_source": "Yahoo Finance(미국)·네이버 금융(한국)", "flow_date": f_date,
-                 "timestamp": now.timestamp()},
-        "us": {"cols": ["ticker", "company", "sector", "sub_industry", "theme", "weight", "ndx_cap", "change_pct",
+        "meta": {"us_date": d_us, "kr_date": d_kr, "next_kr_date": nxt[0], "reacted": bool(d_kr > d_us),
+                 "window_start": win[0], "window_end": win[-1], "window_days": len(win),
+                 "generated_kst": kst.strftime("%Y-%m-%d %H:%M"), "price_source": "Yahoo Finance(미국)·네이버 금융(한국)",
+                 "flow_date": f_date, "stale_after": stale, "n_kr_ranked": int((val20[stocks] >= 5).sum()), "timestamp": now.timestamp()},
+        "us": {"cols": ["ticker", "company", "sector", "sub_industry", "theme", "biz", "weight", "ndx_cap", "change_pct",
                         "value_source", "in_sp", "in_ndx"], "rows": us_rows},
-        "links": {"cols": ["link_id", "ticker", "kr_name", "kr_code", "relation", "note", "basis",
-                           "expected_pct", "kr_last_pct", "corr", "hit_rate", "beta", "n_days",
-                           "f_corr", "f_hit", "f_net_1d", "f_net_5d", "f_hold", "f_hold_chg5"], "rows": link_rows},
-        "themes": {"cols": ["theme", "reason", "reason_source"], "rows": th_rows},
+        "links": {"cols": ["link_id", "ticker", "kr_name", "kr_code", "relation", "level", "biz", "note", "basis",
+                           "expected_pct", "kr_last_pct", "corr", "corr_week", "corr_own", "link", "steady",
+                           "hit_rate", "beta", "n_days", "score", "s_biz", "s_link", "s_trend", "trend",
+                           "r20", "r60", "r120", "from_high", "val20", "rank", "lead",
+                           "f_corr", "f_net_1d", "f_net_5d", "f_hold"], "rows": link_rows},
+        "themes": {"cols": ["theme", "driver", "reason", "reason_source"],
+                   "rows": [[t, gdef.get(t, {}).get("driver", ""), *reason.get(t, ("", ""))] for t in order]},
     }
-    os.makedirs(state, exist_ok=True)
-    path = os.path.join(state, "link.json")
-    with open(path + ".tmp", "w", encoding="utf-8") as f:
-        json.dump(out, f, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
-    os.replace(path + ".tmp", path)
-    measured = sum(1 for r in link_rows if r[9] is not None)
-    log(f"외국인 연동 측정 {sum(1 for r in link_rows if r[13] is not None)}쌍, 외국인 기준일 {f_date}")
-    log(f"완료: 미국 등락률 {sum(1 for r in us_rows if r[7] is not None)}개, 커플링 측정 {measured}/{len(link_rows)}쌍")
+    for t in (r["ticker"] for r in universe):
+        if t in upx:
+            save_chart(os.path.join(pxdir, "us", f"{t}.json"), upx[t], 2)
+    for c in used_kr:
+        save_chart(os.path.join(pxdir, "kr", f"{c}.json"), kpx[c], 0)
+    save_json(os.path.join(state, "link.json"), out)
+    log(f"완료: 미국 {d_us} 마감 등락률 {sum(r[8] is not None for r in us_rows)}개, 대장주가 있는 미국 종목 {sum(r[30] for r in link_rows)}개")
 
 
 if __name__ == "__main__":
