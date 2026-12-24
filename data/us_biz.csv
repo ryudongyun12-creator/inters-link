@@ -1,0 +1,519 @@
+﻿ticker,company,group,biz
+SHOP,쇼피파이,쇼핑몰 구축 플랫폼,판매자가 자기 쇼핑몰을 열고 결제·배송까지 처리하는 플랫폼
+MELI,메르카도리브레,오픈마켓,중남미 최대 오픈마켓과 간편결제
+PDD,PDD(테무),오픈마켓,초저가 직구 플랫폼 테무와 핀둬둬 운영
+EBAY,eBay,오픈마켓,중고·수집품 중심 오픈마켓
+GOOGL,알파벳,소셜·검색 플랫폼,검색·유튜브 광고와 클라우드
+GOOG,알파벳,소셜·검색 플랫폼,검색·유튜브 광고와 클라우드
+META,메타,소셜·검색 플랫폼,페이스북·인스타그램 광고
+RDDT,Reddit,소셜·검색 플랫폼,커뮤니티 광고와 AI 학습용 데이터 판매
+DASH,DoorDash,이동·배달 플랫폼,음식 배달 중개
+UBER,Uber,이동·배달 플랫폼,차량 호출과 음식 배달 중개
+AMZN,아마존,클라우드·AI 인프라,AWS 클라우드와 온라인 쇼핑
+MSFT,마이크로소프트,클라우드·AI 인프라,애저 클라우드와 업무용 소프트웨어
+ORCL,오라클,클라우드·AI 인프라,데이터베이스와 AI용 클라우드 임대
+CRWV,코어위브,클라우드·AI 인프라,GPU를 빌려주는 AI 클라우드
+NBIS,네비우스,클라우드·AI 인프라,GPU를 빌려주는 AI 클라우드
+DLR,Digital Realty,데이터센터 임대,데이터센터 건물 임대
+EQIX,Equinix,데이터센터 임대,데이터센터 임대와 회선 연결
+AKAM,Akamai Technologies,도메인·호스팅,콘텐츠 전송망과 보안
+GDDY,GoDaddy,도메인·호스팅,도메인 등록과 홈페이지 제작
+VRSN,Verisign,도메인·호스팅,닷컴 도메인 관리
+ACN,Accenture,IT 컨설팅·구축,기업 IT 컨설팅과 구축
+CTSH,Cognizant,IT 컨설팅·구축,IT 외주 개발·운영
+IBM,IBM,IT 컨설팅·구축,기업용 IT 서비스와 메인프레임
+IT,Gartner,IT 컨설팅·구축,IT 시장 조사와 자문
+CDW,CDW,IT 컨설팅·구축,기업용 IT 장비·소프트웨어 유통
+ADP,Automatic Data Processing,인사·급여·회계 소프트웨어,급여·인사 처리 대행
+PAYX,Paychex,인사·급여·회계 소프트웨어,중소기업 급여·인사 대행
+BR,Broadridge Financial,인사·급여·회계 소프트웨어,금융사 백오피스 처리
+WDAY,Workday,인사·급여·회계 소프트웨어,인사·재무 클라우드 소프트웨어
+INTU,Intuit,인사·급여·회계 소프트웨어,중소기업 회계·세금 소프트웨어
+EFX,Equifax,신용평가·기업정보,개인 신용정보
+VRSK,Verisk Analytics,신용평가·기업정보,보험사용 위험 데이터
+TRI,톰슨로이터,신용평가·기업정보,법률·세무 정보
+FICO,Fair Isaac,신용평가·기업정보,개인 신용점수
+MCO,Moody's,신용평가·기업정보,신용등급 평가
+SPGI,S&P Global,신용평가·기업정보,신용등급 평가와 지수
+MSCI,MSCI,신용평가·기업정보,지수와 투자 분석
+FDS,FactSet,신용평가·기업정보,금융 데이터·분석 단말
+ADBE,Adobe,기업용 소프트웨어,사진·문서 편집 소프트웨어
+DDOG,Datadog,기업용 소프트웨어,클라우드 감시 소프트웨어
+CRM,Salesforce,기업용 소프트웨어,고객 관리 소프트웨어
+NOW,ServiceNow,기업용 소프트웨어,업무 자동화 소프트웨어
+TWLO,Twilio,기업용 소프트웨어,문자·알림 발송 서비스
+TYL,Tyler Technologies,기업용 소프트웨어,공공기관용 소프트웨어
+PLTR,Palantir Technologies,기업용 소프트웨어,정부·기업용 데이터 분석·AI
+ADSK,Autodesk,설계·공정 소프트웨어,건축·기계 설계 소프트웨어
+PTC,PTC,설계·공정 소프트웨어,제품 설계·수명 관리 소프트웨어
+TRMB,Trimble,설계·공정 소프트웨어,측량·건설 위치 정보
+CRWD,크라우드스트라이크,사이버보안,단말 보안 클라우드
+FTNT,포티넷,사이버보안,방화벽 장비
+PANW,팔로알토,사이버보안,네트워크·클라우드 보안
+GEN,Gen Digital,사이버보안,개인용 백신 (노턴)
+APP,AppLovin,온라인 광고,모바일 앱·게임 광고 중개
+OMC,Omnicom Group,온라인 광고,글로벌 광고 대행
+XYZ,Block,간편결제·결제대행,소상공인 결제 단말기와 송금 앱
+PYPL,PayPal,간편결제·결제대행,온라인 간편결제
+FISV,Fiserv,간편결제·결제대행,가맹점 결제 처리
+FIS,Fidelity National Information Services,간편결제·결제대행,은행 전산·결제 처리
+GPN,Global Payments,간편결제·결제대행,가맹점 결제 처리
+CPAY,Corpay,간편결제·결제대행,기업용 결제 카드
+JKHY,Jack Henry & Associates,간편결제·결제대행,중소은행 전산
+V,Visa,카드 결제망,전 세계 카드 결제망
+MA,Mastercard,카드 결제망,전 세계 카드 결제망
+AXP,American Express,카드 결제망,카드 발급과 결제망
+COF,Capital One,카드 결제망,신용카드 발급 은행
+SYF,Synchrony Financial,카드 결제망,제휴 신용카드 발급
+MSTR,스트래티지,가상자산,비트코인 대량 보유 회사
+COIN,Coinbase,가상자산,가상자산 거래소
+HOOD,Robinhood Markets,가상자산,주식·가상자산 거래 앱
+NVDA,엔비디아,AI 가속기,AI 학습·추론용 GPU
+AMD,AMD,AI 가속기,AI용 GPU와 서버 CPU
+AVGO,브로드컴,AI 가속기,맞춤형 AI 칩과 통신 칩
+DELL,델,AI 서버·연결 부품,AI 서버 조립·판매
+HPE,Hewlett Packard Enterprise,AI 서버·연결 부품,서버·네트워크 장비
+SMCI,Supermicro,AI 서버·연결 부품,AI 서버 조립
+APH,암페놀,AI 서버·연결 부품,서버용 고속 커넥터·케이블
+ALAB,아스테라랩스,AI 서버·연결 부품,AI 서버 연결 칩
+MRVL,마벨,AI 서버·연결 부품,데이터센터 통신 칩
+TEL,TE Connectivity,AI 서버·연결 부품,전자 커넥터
+NTAP,NetApp,서버·저장장치,기업용 저장장치
+P,Everpure,서버·저장장치,기업용 플래시 저장장치 (옛 퓨어스토리지)
+HPQ,HP Inc.,서버·저장장치,PC와 프린터
+MU,마이크론,메모리 반도체,D램·HBM·낸드
+SNDK,샌디스크,메모리 반도체,낸드 플래시
+WDC,웨스턴디지털,메모리 반도체,하드디스크
+STX,시게이트,메모리 반도체,하드디스크
+ADI,Analog Devices,아날로그·전력 반도체,산업용 아날로그 칩
+TXN,Texas Instruments,아날로그·전력 반도체,산업·자동차용 아날로그 칩
+MCHP,Microchip Technology,아날로그·전력 반도체,자동차·산업용 제어 칩
+MPWR,Monolithic Power Systems,아날로그·전력 반도체,전원 관리 칩
+NXPI,NXP Semiconductors,아날로그·전력 반도체,자동차용 반도체
+ON,ON Semiconductor,아날로그·전력 반도체,자동차용 전력 반도체
+QCOM,Qualcomm,스마트폰·PC 칩,스마트폰용 프로세서
+SWKS,Skyworks Solutions,스마트폰·PC 칩,스마트폰 통신 칩
+INTC,Intel,스마트폰·PC 칩,PC·서버 CPU와 위탁생산
+CDNS,Cadence Design Systems,칩 설계 도구·설계자산,칩 설계 소프트웨어
+SNPS,Synopsys,칩 설계 도구·설계자산,칩 설계 소프트웨어와 설계 자산
+ARM,Arm,칩 설계 도구·설계자산,CPU 설계 자산
+AMAT,어플라이드머티어리얼즈,반도체 전공정 장비,증착·식각 등 전공정 장비
+LRCX,램리서치,반도체 전공정 장비,식각·증착 장비
+KLAC,KLA,반도체 전공정 장비,웨이퍼 검사 장비
+ASML,ASML,반도체 전공정 장비,극자외선 노광 장비
+TER,테라다인,반도체 테스트,반도체 자동 테스트 장비
+Q,큐니티,반도체 소재,반도체용 전자소재 (듀폰에서 분사)
+LIN,Linde,산업용 가스,산업용 가스 1위
+APD,Air Products,산업용 가스,산업용 가스·수소
+AAPL,애플,아이폰 부품,아이폰·앱스토어
+FLEX,Flex,전자 위탁생산·계측,전자제품 위탁생산
+JBL,Jabil,전자 위탁생산·계측,전자제품 위탁생산
+KEYS,Keysight Technologies,전자 위탁생산·계측,통신·반도체 계측기
+TDY,Teledyne Technologies,전자 위탁생산·계측,영상 센서·계측기
+ZBRA,Zebra Technologies,전자 위탁생산·계측,바코드 스캐너·단말기
+ROP,Roper Technologies,전자 위탁생산·계측,산업별 소프트웨어 묶음 회사
+FTV,Fortive,전자 위탁생산·계측,계측·안전 장비
+COHR,코히어런트,광통신 부품,광트랜시버·레이저
+LITE,루멘텀,광통신 부품,광통신용 레이저
+CIEN,Ciena,광통신 부품,광전송 장비
+GLW,코닝,광통신 부품,광섬유와 유리
+ANET,아리스타,광통신 부품,데이터센터 네트워크 스위치
+CSCO,Cisco,통신장비,네트워크 장비
+FFIV,F5,통신장비,네트워크 트래픽 관리 장비
+MSI,Motorola Solutions,통신장비,재난·치안용 무전 장비
+T,AT&T,통신사,무선·인터넷 통신
+VZ,Verizon,통신사,무선 통신 1위권
+TMUS,T-Mobile US,통신사,무선 통신
+CMCSA,Comcast,통신사,케이블 인터넷과 방송
+CHTR,Charter Communications,통신사,케이블 인터넷
+AMT,American Tower,통신탑·주파수,통신탑 임대
+CCI,Crown Castle,통신탑·주파수,통신탑 임대
+SBAC,SBA Communications,통신탑·주파수,통신탑 임대
+ECHO,EchoStar,통신탑·주파수,위성 통신과 주파수 보유
+TSLA,테슬라,전기차·완성차,전기차와 자율주행·로봇
+GM,GM,전기차·완성차,미국 완성차
+F,포드,전기차·완성차,미국 완성차
+APTV,Aptiv,자동차 부품,차량 전장 부품
+PCAR,Paccar,자동차 부품,대형 트럭
+AZO,AutoZone,자동차 정비부품·중고차,정비 부품 소매
+ORLY,O'Reilly Automotive,자동차 정비부품·중고차,정비 부품 소매
+GPC,Genuine Parts,자동차 정비부품·중고차,정비 부품 유통
+CVNA,Carvana,자동차 정비부품·중고차,온라인 중고차 판매
+ALB,Albemarle,2차전지 소재,리튬 생산
+BE,블룸에너지,연료전지,고체산화물 연료전지(SOFC) 발전기 제조
+ETN,이튼,전력기기,변압기·배전반
+HUBB,Hubbell,전력기기,송배전 자재
+GEV,GE버노바,전력기기,가스터빈·변압기
+PWR,콴타서비스,전력기기,송전망 시공
+GNRC,Generac,전력기기,비상 발전기
+AME,Ametek,전력기기,전기·계측 부품
+EMR,Emerson Electric,전력기기,공장 자동화·전력 제어
+VRT,버티브,데이터센터 냉각·전원,데이터센터 냉각·전원 장치
+ROK,Rockwell Automation,공장 자동화·로봇,공장 자동화 제어
+NDSN,Nordson,공장 자동화·로봇,정밀 도포 장비
+IR,Ingersoll Rand,공장 자동화·로봇,공기압축기
+DOV,Dover,공장 자동화·로봇,산업용 장비 묶음
+ITW,Illinois Tool Works,공장 자동화·로봇,산업용 장비 묶음
+PH,Parker Hannifin,공장 자동화·로봇,유압·동력 제어 부품
+SNA,Snap-on,공장 자동화·로봇,정비 공구
+SWK,Stanley Black & Decker,공장 자동화·로봇,전동 공구
+IEX,IDEX,공장 자동화·로봇,정밀 펌프
+OTIS,Otis Worldwide,승강기,승강기 제조·유지보수
+XYL,Xylem,수처리·펌프,수처리 펌프·계측
+PNR,Pentair,수처리·펌프,펌프·정수
+VLTO,Veralto,수처리·펌프,수질 분석 장비
+AWK,American Water Works,수처리·펌프,상하수도 운영
+FAST,Fastenal,산업재 유통,볼트·공구 유통
+FERG,Ferguson Enterprises,산업재 유통,배관 자재 유통
+GWW,W. W. Grainger,산업재 유통,산업 소모품 유통
+CTAS,Cintas,산업재 유통,작업복·위생용품 대여
+CAT,캐터필러,건설기계,굴착기·광산 장비·발전기
+DE,디어,건설기계,농기계·건설장비
+URI,United Rentals,건설기계,건설장비 임대
+CMI,Cummins,건설기계,디젤 엔진·발전기
+FIX,Comfort Systems USA,플랜트·데이터센터 시공,공조·전기 설비 시공
+EME,Emcor,플랜트·데이터센터 시공,전기·기계 설비 시공
+J,Jacobs Solutions,플랜트·데이터센터 시공,인프라 설계·관리
+FER,페로비알,플랜트·데이터센터 시공,도로·공항 운영과 건설
+DHI,D. R. Horton,주택 건설,단독주택 건설
+LEN,Lennar,주택 건설,단독주택 건설
+PHM,PulteGroup,주택 건설,단독주택 건설
+NVR,NVR,주택 건설,단독주택 건설
+HD,Home Depot,건축자재·인테리어,주택 수리 자재 매장
+LOW,Lowe's,건축자재·인테리어,주택 수리 자재 매장
+WSM,Williams-Sonoma,건축자재·인테리어,가구·주방용품
+MAS,Masco,건축자재·인테리어,수전·페인트
+ALLE,Allegion,건축자재·인테리어,도어록
+SHW,Sherwin-Williams,건축자재·인테리어,건축용 페인트
+TT,Trane Technologies,건축자재·인테리어,건물 냉난방기
+CARR,Carrier Global,건축자재·인테리어,건물 냉난방기
+LII,Lennox International,건축자재·인테리어,주택 냉난방기
+JCI,Johnson Controls,건축자재·인테리어,건물 냉난방·관리
+AOS,A. O. Smith,건축자재·인테리어,온수기
+CRH,CRH,시멘트·골재,시멘트·골재
+MLM,Martin Marietta Materials,시멘트·골재,골재
+VMC,Vulcan Materials,시멘트·골재,골재
+CEG,컨스텔레이션,원전·전력 생산,미국 최대 원전 운영
+VST,비스트라,원전·전력 생산,원전·가스 발전
+NRG,NRG Energy,원전·전력 생산,발전·전력 판매
+NEE,넥스트에라,전력·가스 공공재,전력·재생에너지
+SO,서던,전력·가스 공공재,전력
+DUK,듀크에너지,전력·가스 공공재,전력
+AEP,American Electric Power,전력·가스 공공재,전력
+AEE,Ameren,전력·가스 공공재,전력·가스
+AES,AES Corporation,전력·가스 공공재,전력·재생에너지
+LNT,Alliant Energy,전력·가스 공공재,전력·가스
+CMS,CMS Energy,전력·가스 공공재,전력·가스
+CNP,CenterPoint Energy,전력·가스 공공재,전력·가스
+D,Dominion Energy,전력·가스 공공재,전력
+DTE,DTE Energy,전력·가스 공공재,전력·가스
+ED,Consolidated Edison,전력·가스 공공재,전력·가스
+EIX,Edison International,전력·가스 공공재,전력
+ES,Eversource Energy,전력·가스 공공재,전력·가스
+ETR,Entergy,전력·가스 공공재,전력
+EVRG,Evergy,전력·가스 공공재,전력
+EXC,Exelon,전력·가스 공공재,전력
+FE,FirstEnergy,전력·가스 공공재,전력
+PCG,PG&E,전력·가스 공공재,전력·가스
+PEG,Public Service Enterprise Group,전력·가스 공공재,전력·가스
+PNW,Pinnacle West Capital,전력·가스 공공재,전력
+PPL,PPL,전력·가스 공공재,전력
+WEC,WEC Energy Group,전력·가스 공공재,전력·가스
+XEL,Xcel Energy,전력·가스 공공재,전력·가스
+SRE,Sempra,전력·가스 공공재,전력·가스
+ATO,Atmos Energy,전력·가스 공공재,도시가스
+NI,NiSource,전력·가스 공공재,도시가스·전력
+XOM,엑슨모빌,원유·가스 생산,원유 생산·정제
+CVX,셰브론,원유·가스 생산,원유 생산·정제
+COP,코노코필립스,원유·가스 생산,원유 생산
+OXY,Occidental Petroleum,원유·가스 생산,원유 생산
+EOG,EOG Resources,원유·가스 생산,셰일 원유 생산
+DVN,Devon Energy,원유·가스 생산,셰일 원유 생산
+FANG,Diamondback Energy,원유·가스 생산,셰일 원유 생산
+APA,APA Corporation,원유·가스 생산,원유 생산
+TPL,Texas Pacific Land,원유·가스 생산,유전 토지·사용료
+EQT,EQT,원유·가스 생산,천연가스 생산
+EXE,Expand Energy,원유·가스 생산,천연가스 생산
+VLO,발레로,정유,정유
+MPC,마라톤페트롤리엄,정유,정유
+PSX,필립스66,정유,정유·화학
+WMB,Williams Companies,가스관·LNG 설비,천연가스 파이프라인
+KMI,Kinder Morgan,가스관·LNG 설비,천연가스 파이프라인
+OKE,Oneok,가스관·LNG 설비,가스 액체 파이프라인
+TRGP,Targa Resources,가스관·LNG 설비,가스 처리·파이프라인
+BKR,Baker Hughes,가스관·LNG 설비,LNG 터빈·유전 서비스
+SLB,Schlumberger,가스관·LNG 설비,유전 서비스
+HAL,Halliburton,가스관·LNG 설비,유전 서비스
+FSLR,First Solar,태양광,미국 생산 박막 태양광 모듈
+LMT,록히드마틴,전투기·미사일 방산,전투기·미사일
+RTX,RTX,전투기·미사일 방산,미사일·항공 엔진
+NOC,Northrop Grumman,전투기·미사일 방산,폭격기·미사일
+LHX,L3Harris,전투기·미사일 방산,군용 통신·전자전
+GD,제너럴다이내믹스,전투기·미사일 방산,전차·잠수함
+LDOS,Leidos,전투기·미사일 방산,국방 IT 서비스
+AXON,Axon Enterprise,전투기·미사일 방산,경찰용 테이저·바디캠
+BA,보잉,항공기·엔진 부품,여객기·방산
+GE,GE에어로스페이스,항공기·엔진 부품,항공기 엔진
+HWM,Howmet Aerospace,항공기·엔진 부품,엔진·기체용 금속 부품
+TDG,TransDigm Group,항공기·엔진 부품,항공기 부품
+HONA,Honeywell Aerospace,항공기·엔진 부품,항공 전자·보조동력 장치
+TXT,Textron,항공기·엔진 부품,헬기·소형기
+SPCX,스페이스X,우주·위성,로켓 발사와 스타링크 위성 통신
+RKLB,로켓랩,우주·위성,소형 로켓 발사
+HII,Huntington Ingalls Industries,조선·함정,항공모함·잠수함 건조
+DAL,델타항공,항공사,대형 항공사
+UAL,United Airlines,항공사,대형 항공사
+LUV,Southwest Airlines,항공사,저비용 항공사
+UPS,United Parcel Service,택배·화물 중개,택배
+FDX,FedEx,택배·화물 중개,항공 특송
+FDXF,FedEx Freight,택배·화물 중개,소화물 트럭 운송
+ODFL,Old Dominion,택배·화물 중개,소화물 트럭 운송
+JBHT,J.B. Hunt,택배·화물 중개,트럭·복합 운송
+CHRW,C.H. Robinson,택배·화물 중개,화물 중개
+EXPD,Expeditors International,택배·화물 중개,국제 화물 중개
+CSX,CSX,철도,화물 철도
+NSC,Norfolk Southern,철도,화물 철도
+UNP,Union Pacific,철도,화물 철도
+WAB,Wabtec,철도,기관차·철도 부품
+JPM,JP모건,은행,미국 최대 은행
+BAC,뱅크오브아메리카,은행,대형 은행
+WFC,웰스파고,은행,대형 은행
+C,씨티,은행,글로벌 은행
+USB,U.S. Bancorp,은행,지역 대형 은행
+PNC,PNC Financial Services,은행,지역 대형 은행
+TFC,Truist Financial,은행,지역 은행
+FITB,Fifth Third Bancorp,은행,지역 은행
+CFG,Citizens Financial Group,은행,지역 은행
+HBAN,Huntington Bancshares,은행,지역 은행
+KEY,KeyCorp,은행,지역 은행
+MTB,M&T Bank,은행,지역 은행
+RF,Regions Financial,은행,지역 은행
+GS,Goldman Sachs,증권·투자은행,투자은행·트레이딩
+MS,Morgan Stanley,증권·투자은행,투자은행·자산관리
+SCHW,Charles Schwab,증권·투자은행,온라인 증권
+IBKR,Interactive Brokers,증권·투자은행,온라인 증권
+RJF,Raymond James Financial,증권·투자은행,자산관리·증권
+AMP,Ameriprise Financial,증권·투자은행,자산관리
+CBOE,Cboe Global Markets,증권·투자은행,옵션 거래소
+CME,CME Group,증권·투자은행,선물 거래소
+ICE,Intercontinental Exchange,증권·투자은행,거래소
+NDAQ,Nasdaq,증권·투자은행,거래소
+BLK,BlackRock,자산운용·사모펀드,세계 최대 자산운용사
+BX,Blackstone,자산운용·사모펀드,사모펀드·부동산 운용
+KKR,KKR,자산운용·사모펀드,사모펀드 운용
+APO,Apollo Global Management,자산운용·사모펀드,사모펀드·신용 운용
+ARES,Ares Management,자산운용·사모펀드,사모 신용 운용
+BEN,Franklin Resources,자산운용·사모펀드,자산운용
+IVZ,Invesco,자산운용·사모펀드,자산운용
+TROW,T. Rowe Price,자산운용·사모펀드,자산운용
+BNY,BNY Mellon,자산운용·사모펀드,수탁은행
+NTRS,Northern Trust,자산운용·사모펀드,수탁은행
+STT,State Street,자산운용·사모펀드,수탁은행
+MET,MetLife,생명보험,생명·단체 보험
+PRU,Prudential Financial,생명보험,생명보험·연금
+AFL,Aflac,생명보험,암보험 등 보장성 보험
+GL,Globe Life,생명보험,생명보험
+L,Loews,생명보험,손해보험·호텔 지주
+PFG,Principal Financial Group,생명보험,퇴직연금·보험
+PGR,Progressive,손해보험,자동차보험
+ALL,Allstate,손해보험,자동차·주택 보험
+TRV,Travelers,손해보험,상해·재산 보험
+CB,Chubb,손해보험,기업 보험
+AIG,American International Group,손해보험,기업 보험
+ACGL,Arch Capital Group,손해보험,재보험·특종 보험
+AIZ,Assurant,손해보험,휴대폰·주택 보험
+CINF,Cincinnati Financial,손해보험,재산·상해 보험
+EG,Everest Group,손해보험,재보험
+HIG,Hartford,손해보험,기업·단체 보험
+WRB,W. R. Berkley,손해보험,특종 기업 보험
+ERIE,Erie Indemnity,손해보험,자동차·주택 보험 관리
+AON,Aon,보험 중개,기업 보험 중개
+AJG,Arthur J. Gallagher,보험 중개,보험 중개
+BRO,Brown & Brown,보험 중개,보험 중개
+MRSH,Marsh McLennan,보험 중개,보험 중개·컨설팅
+WTW,Willis Towers Watson,보험 중개,보험 중개·컨설팅
+BRK.B,Berkshire Hathaway,지주·복합기업,보험·철도·에너지와 주식 투자
+MMM,3M,지주·복합기업,산업재·소비재 묶음 회사
+HON,Honeywell Technologies,지주·복합기업,자동화·건물 제어 묶음 회사
+DD,DuPont,지주·복합기업,화학·소재 묶음 회사
+O,Realty Income,부동산 임대·리츠,단독 상가 임대
+SPG,Simon Property Group,부동산 임대·리츠,쇼핑몰 임대
+KIM,Kimco Realty,부동산 임대·리츠,동네 상가 임대
+REG,Regency Centers,부동산 임대·리츠,동네 상가 임대
+FRT,Federal Realty,부동산 임대·리츠,동네 상가 임대
+BXP,BXP,부동산 임대·리츠,오피스 임대
+ARE,Alexandria Real Estate,부동산 임대·리츠,바이오 연구소 임대
+VTR,Ventas,부동산 임대·리츠,노인 주거·병원 임대
+WELL,Welltower,부동산 임대·리츠,노인 주거·병원 임대
+DOC,Healthpeak Properties,부동산 임대·리츠,병원·연구소 임대
+HST,Host Hotels & Resorts,부동산 임대·리츠,호텔 임대
+VICI,Vici Properties,부동산 임대·리츠,카지노 건물 임대
+IRM,Iron Mountain,부동산 임대·리츠,문서 보관·데이터센터 임대
+CPT,Camden Property Trust,부동산 임대·리츠,아파트 임대
+ESS,Essex Property Trust,부동산 임대·리츠,아파트 임대
+MAA,Mid-America Apartment,부동산 임대·리츠,아파트 임대
+UDR,UDR,부동산 임대·리츠,아파트 임대
+VMRK,Vivmark Residential,부동산 임대·리츠,아파트 임대
+INVH,Invitation Homes,부동산 임대·리츠,단독주택 임대
+CBRE,CBRE Group,부동산 임대·리츠,상업용 부동산 중개
+CSGP,CoStar Group,부동산 임대·리츠,부동산 정보 플랫폼
+WY,Weyerhaeuser,부동산 임대·리츠,산림·목재
+EXR,Extra Space Storage,부동산 임대·리츠,개인 창고 임대
+PSA,Public Storage,부동산 임대·리츠,개인 창고 임대
+PLD,Prologis,물류창고 리츠,물류창고 임대 세계 1위
+JNJ,존슨앤드존슨,제약,항암·면역 신약과 의료기기
+MRK,머크,제약,항암제 키트루다
+PFE,화이자,제약,백신·항암제
+ABBV,애브비,제약,면역질환 치료제
+BMY,BMS,제약,항암제
+AMGN,Amgen,제약,골다공증·비만 후보 신약
+GILD,Gilead Sciences,제약,에이즈 치료제
+VTRS,Viatris,제약,복제약
+ZTS,Zoetis,제약,동물 의약품
+LLY,일라이릴리,비만 치료제,비만약 젭바운드·마운자로
+VRTX,Vertex Pharmaceuticals,바이오 신약,낭포성섬유증·통증 신약
+REGN,Regeneron Pharmaceuticals,바이오 신약,항체 신약
+BIIB,Biogen,바이오 신약,치매 치료제
+INCY,Incyte,바이오 신약,혈액암 치료제
+MRNA,Moderna,바이오 신약,mRNA 백신
+ALNY,앨나일람,바이오 신약,RNA 치료제
+TMO,Thermo Fisher Scientific,바이오 생산·연구 장비,연구 장비·위탁생산
+DHR,Danaher,바이오 생산·연구 장비,바이오 생산 장비
+A,Agilent Technologies,바이오 생산·연구 장비,분석 장비
+WAT,Waters,바이오 생산·연구 장비,분석 장비
+MTD,Mettler Toledo,바이오 생산·연구 장비,정밀 저울·분석 장비
+RVTY,Revvity,바이오 생산·연구 장비,진단·연구 장비
+TECH,Bio-Techne,바이오 생산·연구 장비,연구용 단백질·시약
+ILMN,Illumina,바이오 생산·연구 장비,유전자 분석 장비
+IQV,IQVIA,바이오 생산·연구 장비,임상시험 대행
+CRL,Charles River Laboratories,바이오 생산·연구 장비,비임상시험 대행
+WST,West Pharmaceutical Services,바이오 생산·연구 장비,주사제용 고무마개·용기
+ISRG,Intuitive Surgical,수술 로봇·의료기기,수술 로봇 다빈치
+SYK,Stryker,수술 로봇·의료기기,인공관절·수술 로봇
+MDT,Medtronic,수술 로봇·의료기기,심장·척추 의료기기
+BSX,Boston Scientific,수술 로봇·의료기기,심혈관 시술 기구
+EW,Edwards Lifesciences,수술 로봇·의료기기,인공 심장판막
+ZBH,Zimmer Biomet,수술 로봇·의료기기,인공관절
+ABT,Abbott Laboratories,수술 로봇·의료기기,혈당측정기·심장 기기
+BDX,Becton Dickinson,수술 로봇·의료기기,주사기·의료 소모품
+BAX,Baxter International,수술 로봇·의료기기,수액·투석
+STE,Steris,수술 로봇·의료기기,병원 멸균 장비
+GEHC,GE HealthCare,수술 로봇·의료기기,영상 진단 장비
+SOLV,Solventum,수술 로봇·의료기기,상처 치료·의료 소모품
+DXCM,Dexcom,당뇨·수면 기기,연속 혈당측정기
+PODD,Insulet,당뇨·수면 기기,패치형 인슐린 펌프
+RMD,ResMed,당뇨·수면 기기,수면무호흡 치료기
+ALGN,Align Technology,치과·콘택트렌즈,투명 치아교정
+COO,Cooper Companies,치과·콘택트렌즈,콘택트렌즈
+HSIC,Henry Schein,치과·콘택트렌즈,치과 재료 유통
+IDXX,Idexx Laboratories,동물 진단,동물 진단 장비·시약
+DGX,Quest Diagnostics,검사·진단 서비스,임상 검사 대행
+LH,Labcorp,검사·진단 서비스,임상 검사 대행
+VEEV,Veeva Systems,의료 소프트웨어,제약사용 클라우드 소프트웨어
+MCK,McKesson,의약품 유통,의약품 도매
+COR,Cencora,의약품 유통,의약품 도매
+CAH,Cardinal Health,의약품 유통,의약품 도매
+CVS,CVS Health,의약품 유통,약국 체인과 건강보험
+UNH,UnitedHealth Group,건강보험·병원,민간 건강보험과 의료 서비스
+ELV,Elevance Health,건강보험·병원,민간 건강보험
+CI,Cigna,건강보험·병원,민간 건강보험
+HUM,Humana,건강보험·병원,노인 건강보험
+CNC,Centene,건강보험·병원,저소득층 건강보험
+HCA,HCA Healthcare,건강보험·병원,병원 체인
+UHS,Universal Health Services,건강보험·병원,병원 체인
+DVA,DaVita,건강보험·병원,투석 센터
+WMT,월마트,대형마트·창고형 매장,대형마트 1위
+COST,코스트코,대형마트·창고형 매장,회원제 창고형 매장
+TGT,타깃,대형마트·창고형 매장,대형마트
+KR,Kroger,대형마트·창고형 매장,슈퍼마켓
+DG,Dollar General,대형마트·창고형 매장,초저가 잡화점
+DLTR,Dollar Tree,대형마트·창고형 매장,균일가 잡화점
+CASY,Casey's,대형마트·창고형 매장,편의점·주유소
+TSCO,Tractor Supply,대형마트·창고형 매장,농촌 생활용품점
+TJX,TJX Companies,의류 할인·전문 소매,브랜드 할인 매장
+ROST,Ross Stores,의류 할인·전문 소매,브랜드 할인 매장
+BBY,Best Buy,의류 할인·전문 소매,가전 전문점
+NKE,Nike,운동화·의류,운동화·운동복
+DECK,Deckers Brands,운동화·의류,호카·어그 신발
+LULU,Lululemon Athletica,운동화·의류,요가복
+RL,Ralph Lauren,운동화·의류,폴로 의류
+TPR,Tapestry,운동화·의류,코치 핸드백
+EL,Estée Lauder,화장품,고급 화장품
+ULTA,Ulta Beauty,화장품,화장품 전문점
+PG,Procter & Gamble,생활용품,세제·기저귀·면도기
+CL,Colgate-Palmolive,생활용품,치약·비누
+CLX,Clorox,생활용품,표백제·청소용품
+CHD,Church & Dwight,생활용품,베이킹소다·콘돔
+KMB,Kimberly-Clark,생활용품,휴지·기저귀
+KVUE,Kenvue,생활용품,타이레놀·밴드에이드
+MO,Altria,담배,미국 말보로
+PM,Philip Morris International,담배,미국 외 말보로·아이코스
+KO,Coca-Cola,음료,콜라
+PEP,PepsiCo,음료,콜라와 과자
+KDP,Keurig Dr Pepper,음료,닥터페퍼·커피
+MNST,Monster Beverage,음료,에너지음료
+CCEP,코카콜라유로퍼시픽,음료,코카콜라 병입·유통
+STZ,Constellation Brands,주류,코로나 맥주
+BF.B,Brown-Forman,주류,위스키
+MDLZ,Mondelez International,과자·라면 식품,오레오 과자
+HSY,Hershey,과자·라면 식품,초콜릿
+GIS,General Mills,과자·라면 식품,시리얼·냉동식품
+KHC,Kraft Heinz,과자·라면 식품,케첩·가공식품
+SJM,J.M. Smucker,과자·라면 식품,잼·커피·반려식품
+MKC,McCormick,과자·라면 식품,향신료·소스
+ADM,Archer Daniels Midland,육가공·곡물·식자재,곡물 가공
+BG,Bunge Global,육가공·곡물·식자재,곡물 유통
+HRL,Hormel Foods,육가공·곡물·식자재,햄·육가공
+TSN,Tyson Foods,육가공·곡물·식자재,닭고기·소고기
+SYY,Sysco,육가공·곡물·식자재,식자재 유통
+CF,CF Industries,육가공·곡물·식자재,비료
+MOS,Mosaic,육가공·곡물·식자재,비료
+VYLR,Vylor,육가공·곡물·식자재,식품·농업 기업
+MCD,McDonald's,외식 프랜차이즈,햄버거 프랜차이즈
+SBUX,Starbucks,외식 프랜차이즈,커피 매장
+CMG,Chipotle Mexican Grill,외식 프랜차이즈,멕시칸 패스트푸드
+DPZ,Domino's,외식 프랜차이즈,피자 배달
+YUM,Yum! Brands,외식 프랜차이즈,KFC·타코벨
+DRI,Darden Restaurants,외식 프랜차이즈,이탈리안 레스토랑
+BKNG,Booking Holdings,여행 예약,숙박 예약 플랫폼
+EXPE,Expedia Group,여행 예약,숙박·항공 예약 플랫폼
+ABNB,Airbnb,여행 예약,숙소 공유 플랫폼
+HLT,Hilton Worldwide,호텔·크루즈,호텔 체인
+MAR,Marriott International,호텔·크루즈,호텔 체인
+CCL,Carnival,호텔·크루즈,크루즈
+NCLH,Norwegian Cruise Line,호텔·크루즈,크루즈
+RCL,Royal Caribbean Group,호텔·크루즈,크루즈
+LVS,Las Vegas Sands,카지노,마카오·싱가포르 카지노
+WYNN,Wynn Resorts,카지노,라스베이거스·마카오 카지노
+MGM,MGM Resorts,카지노,라스베이거스·마카오 카지노
+NFLX,넷플릭스,영상 콘텐츠·스트리밍,스트리밍 1위 (한국 드라마 대량 구매)
+DIS,디즈니,영상 콘텐츠·스트리밍,디즈니플러스·테마파크
+FOXA,Fox Corporation (Class A),영상 콘텐츠·스트리밍,스포츠·뉴스 방송
+FOX,Fox Corporation (Class B),영상 콘텐츠·스트리밍,스포츠·뉴스 방송
+SKYD,Skydance,영상 콘텐츠·스트리밍,파라마운트 영화·방송
+NWSA,News Corp (Class A),영상 콘텐츠·스트리밍,신문·부동산 정보
+NWS,News Corp (Class B),영상 콘텐츠·스트리밍,신문·부동산 정보
+LYV,Live Nation Entertainment,공연·스포츠 엔터,콘서트 기획·티켓 판매
+TKO,TKO Group Holdings,공연·스포츠 엔터,UFC·WWE
+TTWO,Take-Two Interactive,게임,GTA·NBA 2K 게임
+HAS,Hasbro,완구·캐릭터,완구·카드게임
+GRMN,Garmin,웨어러블·가전,운동용 스마트워치·내비게이션
+WM,Waste Management,환경·폐기물,폐기물 처리 1위
+RSG,Republic Services,환경·폐기물,폐기물 처리
+CPRT,Copart,환경·폐기물,폐차·사고차 경매
+ROL,Rollins,경비·방역,해충 방역
+DOW,Dow,석유화학,에틸렌·플라스틱
+LYB,LyondellBasell,석유화학,폴리에틸렌·폴리프로필렌
+ECL,Ecolab,특수화학·향료,세정·수처리 화학제품
+PPG,PPG Industries,특수화학·향료,산업용 페인트
+IFF,International Flavors & Fragrances,특수화학·향료,향료·식품 원료
+IP,International Paper,포장재,골판지 상자
+PKG,Packaging Corp of America,포장재,골판지 상자
+SW,Smurfit Westrock,포장재,골판지 상자
+BALL,Ball Corporation,포장재,알루미늄 캔
+AMCR,Amcor,포장재,플라스틱 포장재
+AVY,Avery Dennison,포장재,라벨·스티커
+NUE,Nucor,철강,전기로 철강
+STLD,Steel Dynamics,철강,전기로 철강
+FCX,프리포트맥모란,구리,구리 광산
+NEM,Newmont,금·귀금속,금광

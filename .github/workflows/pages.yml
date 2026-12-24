@@ -2,8 +2,9 @@ name: 연계 지도 자동 갱신
 
 on:
   schedule:
-    - cron: "30 21 * * 1-5"     # 화~토 06:30 (한국 시간), 미장 마감 뒤
-    - cron: "30 9 * * 1-5"      # 월~금 18:30 (한국 시간), 국장 마감·외국인 확정치 뒤
+    - cron: "37 21 * * 1-5"     # 화~토 06:37 (한국 시간), 미장 마감 뒤
+    - cron: "7 23 * * 1-5"      # 화~토 08:07 (한국 시간), 앞 실행이 늦거나 빠졌을 때를 위한 한 번 더
+    - cron: "37 9 * * 1-5"      # 월~금 18:37 (한국 시간), 국장 마감·외국인 확정치 뒤
   workflow_dispatch: {}          # Actions 탭에서 'Run workflow'로 바로 실행
   push:
     branches: [main]             # 연계 종목(data/links.csv) 등을 고치면 바로 다시 계산
@@ -32,7 +33,7 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: 시세 받기와 커플링 계산
-        run: python link_scan.py state
+        run: python link_scan.py state px
 
       - name: 데이터 보관
         env:
@@ -49,6 +50,7 @@ jobs:
           mkdir -p _site/data
           cp -r docs/. _site/
           cp state/link.json _site/data/
+          cp -r px _site/data/
 
       - uses: actions/upload-pages-artifact@v3
         with:
