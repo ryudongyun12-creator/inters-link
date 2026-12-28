@@ -39,6 +39,13 @@ LINK_OK = 0.2         # 대장주가 되려면 필요한 최소 연동 값
 LEAD_TREND = 50       # 대장주가 되려면 필요한 추세 순위(국내 주식 상위 절반)
 LEAD_VAL = 10         # 대장주가 되려면 필요한 하루 평균 거래대금(억 원)
 DISCOVER_MAX = 2      # 미국 종목마다 자동으로 찾아 넣는 한국 종목 수
+# 미장 급등 종목: 미국 상장 종목 전체(data/us_wide.csv)에서 고르는 기준
+MOVE_1D = 5           # 하루에 이 이상(%) 오르면 급등
+MOVE_5D = 15          # 5거래일 동안 이 이상(%) 오르면 급등
+MOVE_CAP = 3e8        # 최소 시가총액(달러)
+MOVE_VAL = 1e7        # 최소 거래대금(달러, 그날과 20일 평균 중 큰 값)
+MOVE_MAX = 60         # 하루·5거래일 기준마다 저장하는 최대 종목 수
+MOVE_LIMIT = 400      # 이보다 크게 뛴 값은 주식 병합 등 시세 오류로 보고 뺌
 LEVEL_NAME = {3: "같은 사업", 2: "연관 사업", 1: "넓은 연관"}
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -82,7 +89,7 @@ def closed_sessions(exchange, now, days=420):
 
 
 # ───── 시세 ─────
-def download_us(symbols, sessions):
+def download_us(symbols, sessions, period="14mo"):
     """{심볼: DataFrame[o,h,l,c,v]}. 마감하지 않은 날의 장중 값은 버립니다."""
     import yfinance as yf
 
@@ -91,7 +98,7 @@ def download_us(symbols, sessions):
         batch, data = symbols[i:i + CHUNK], None
         for attempt in range(4):
             try:
-                data = yf.download(batch, period="14mo", interval="1d", auto_adjust=True,
+                data = yf.download(batch, period=period, interval="1d", auto_adjust=True,
                                    group_by="ticker", threads=True, progress=False)
                 if data is not None and not data.empty:
                     break
@@ -122,8 +129,9 @@ def check_us(px, sessions):
     return [d for d in sessions[-5:] if sum(d in p.index for p in px.values()) / n < MIN_COVER]
 
 
-def fill_from_hourly(px, days):
-    """Yahoo 일봉은 마감 뒤 한동안 최근 거래일이 빈칸으로 올 때가 있습니다. 그날만 1시간봉을 합쳐 채웁니다."""
+def fill_from_hourly(px, days, exact=True):
+    """Yahoo 일봉은 마감 뒤 한동안 최근 거래일이 빈칸으로 올 때가 있습니다. 그날만 1시간봉을 합쳐 채웁니다.
+    exact=False 이면 종목마다 정규장 종가를 따로 묻지 않습니다(수천 종목을 훑을 때)."""
     import yfinance as yf
 
     todo = sorted(s for s, p in px.items() if any(d not in p.index for d in days))
@@ -152,6 +160,10 @@ def fill_from_hourly(px, days):
                 filled += 1
             px[s] = px[s].sort_index()
 
+    if not exact:
+        log(f"  1시간봉으로 채운 값 {filled}개 (거래일 {days}, 어림값)")
+        return
+
     def official(s):      # 1시간봉에는 마감 동시호가가 빠지므로 종가는 Yahoo가 따로 주는 정규장 종가로 바꿈
         try:
             m = HTTP.get(f"https://query1.finance.yahoo.com/v8/finance/chart/{s}?range=5d&interval=1d", timeout=15).json()["chart"]["result"][0]["meta"]
@@ -166,6 +178,48 @@ def fill_from_hourly(px, days):
                 px[s].loc[q[0], "h"] = max(px[s].loc[q[0], "h"], q[1])
                 px[s].loc[q[0], "l"] = min(px[s].loc[q[0], "l"], q[1])
     log(f"  1시간봉으로 채운 값 {filled}개 (거래일 {days})")
+
+
+def move_stats(p, days):
+    """마지막 거래일의 (하루 등락률, 5거래일 등락률, 거래대금, 평소 대비 거래량). 시세가 빠졌으면 None."""
+    if days[-1] not in p.index or days[-2] not in p.index:
+        return None
+    c, v = p["c"], p["v"].fillna(0)
+    last = float(c[days[-1]])
+    before = v[v.index < days[-1]].tail(20)
+    avg_v = float(before.mean()) if len(before) else 0.0
+    d5 = (last / float(c[days[-6]]) - 1) * 100 if days[-6] in p.index else np.nan
+    return {"d1": (last / float(c[days[-2]]) - 1) * 100, "d5": d5, "close": last,
+            "val": last * max(float(v[days[-1]]), avg_v), "vol": float(v[days[-1]]) / avg_v if avg_v else np.nan}
+
+
+def is_mover(m):
+    big = [x for x in (m["d1"], m["d5"]) if np.isfinite(x)]
+    return m["val"] >= MOVE_VAL and max(big) <= MOVE_LIMIT and (m["d1"] >= MOVE_1D or (np.isfinite(m["d5"]) and m["d5"] >= MOVE_5D))
+
+
+def scan_wide(wide, known, sessions):
+    """지도에 없는 미국 상장 종목을 짧게 훑어 급등한 종목만 긴 시세로 다시 받습니다. ({티커: 시세}, 훑은 종목 수)"""
+    ysym = {r["ticker"].replace("/", "-").replace(".", "-"): r for r in wide}
+    ysym = {k: r for k, r in ysym.items() if k not in known}
+    px = download_us(sorted(ysym), sessions, period="2mo")
+    bad = check_us(px, sessions)
+    if bad:
+        fill_from_hourly(px, bad, exact=False)
+    seen, hits = 0, []
+    for s, p in px.items():
+        m = move_stats(p, sessions)
+        if m is None:
+            continue
+        seen += 1
+        if is_mover(m) and m["close"] * float(ysym[s]["shares"]) >= MOVE_CAP:
+            hits.append(s)
+    full = download_us(hits, sessions) if hits else {}
+    lost = check_us(full, sessions) if full else []
+    if lost:
+        fill_from_hourly(full, lost)
+    log(f"급등 종목 찾기: 지도 밖 {seen}/{len(ysym)}개 확인, 급등 {len(hits)}개")
+    return {ysym[s]["ticker"]: p for s, p in full.items()}, seen
 
 
 def korea_list():
@@ -342,6 +396,28 @@ def main():
     if bad:
         raise RuntimeError(f"미국 시세가 빠진 거래일이 있어 갱신하지 않습니다: {bad}")
     upx = {t: upx[s] for t, s in {**ysym, "SPY": "SPY"}.items() if s in upx}
+    # 지도에 없는 미국 상장 종목 전체에서 급등 종목을 찾음 (실패해도 나머지 화면은 그대로 갱신)
+    wide = {r["ticker"]: r for r in read_csv("us_wide.csv")}
+    industry = {r["industry"]: r["group"] for r in read_csv("us_industry.csv")}
+    try:
+        found_px, n_wide = scan_wide(list(wide.values()), set(ysym.values()), us_days)
+    except Exception as e:
+        log(f"지도 밖 급등 종목을 찾지 못했습니다 ({type(e).__name__}: {e})")
+        found_px, n_wide = {}, 0
+    wide_ok = n_wide >= (len(wide) - len(set(wide) & set(ysym))) * 0.8
+    moves = {t: move_stats(p, us_days) for t, p in {**upx, **found_px}.items() if t != "SPY"}
+    moves = {t: m for t, m in moves.items() if m}
+    mcap = {t: m["close"] * float(wide[t]["shares"]) for t, m in moves.items() if t in wide}
+    hits = [t for t, m in moves.items() if is_mover(m)]
+    ask = {ysym[t]: t for t in hits if t not in mcap}
+    mcap.update({ask[s]: v for s, v in market_caps(list(ask)).items()})
+    hits = [t for t in hits if mcap.get(t, 0) >= MOVE_CAP]
+    top = lambda k, least: sorted((t for t in hits if np.isfinite(moves[t][k]) and moves[t][k] >= least), key=lambda t: -moves[t][k])[:MOVE_MAX]
+    movers = list(dict.fromkeys(top("d1", MOVE_1D) + top("d5", MOVE_5D)))
+    extra = [t for t in movers if t in found_px]
+    upx.update({t: found_px[t] for t in extra})
+    log(f"급등 종목 {len(movers)}개 (지도 밖 {len(extra)}개)")
+
     us_c = pd.DataFrame({t: p["c"] for t, p in upx.items()}).reindex(us_days).dropna(how="all")
     us_ret = us_c.pct_change(fill_method=None) * 100      # 바로 앞 거래일 시세가 없으면 빈칸
     d_us = us_days[-1]
@@ -420,12 +496,14 @@ def main():
     for r in proven:
         by_us.setdefault(r["us_ticker"], {})[r["kr_code"]] = r
     link_rows, used_kr, n_found = [], set(), 0
-    for u in universe:
-        t = u["ticker"]
-        g = gdef.get(us_biz[t]["group"]) if t in us_biz else None
+    for t in [u["ticker"] for u in universe] + extra:
+        loose = t in extra      # 회사별로 사업을 확인하지 않고 업종 분류로만 묶은 종목
+        g = gdef.get(industry.get(wide[t]["industry"], "")) if loose else gdef.get(us_biz[t]["group"]) if t in us_biz else None
         cand = {}
         for r in by_group.get(g["group"], []) if g else []:
             cand[r["kr_code"]] = dict(name=r["kr_name"], level=int(r["level"]), rel=LEVEL_NAME[int(r["level"])], biz=r["biz"], note="", basis="사업 비교")
+            if loose:
+                cand[r["kr_code"]].update(level=1, rel="업종 비슷", note="미국 종목의 업종 분류로만 묶어서 사업 연관은 직접 확인이 필요합니다", basis="업종 분류")
         for c, r in by_us.get(t, {}).items():
             e = cand.setdefault(c, dict(name=r["kr_name"], level=2 if r["relation"] in ("공급망", "업황 공유", "투자 수혜") else 1,
                                         rel=r["relation"], biz="", note="", basis=r["basis"]))
@@ -433,7 +511,7 @@ def main():
             if r["relation"] == "공급망":
                 e["rel"], e["level"] = "공급망", max(e["level"], 2)
         found = []
-        for c, v in (listing.items() if g and g["discover_industries"] else []):
+        for c, v in (listing.items() if g and g["discover_industries"] and not loose else []):
             if v[1] in g["discover_industries"].split(";") and c not in cand and c in K and val20[c] >= LEAD_VAL:
                 m = measure(t, c)
                 if m and m["link"] >= 0.3 and m["steady"] and m["both"]:
@@ -492,10 +570,15 @@ def main():
         cap = (caps.get(ysym[t]) or (w * 6.8e11 if w else 5e10)) if r.get("in_ndx100") == "Y" else None
         us_rows.append([t, r["company"], r["sector"], r["sub_industry"], us_biz.get(t, {}).get("group") or r["theme"],
                         us_biz.get(t, {}).get("biz", ""), w, r2(cap / 1e9, 4) if cap else None, r2(v),
-                        "Yahoo Finance 종가" if np.isfinite(v) else "시세 없음", r.get("in_sp500") == "Y", r.get("in_ndx100") == "Y"])
+                        "Yahoo Finance 종가" if np.isfinite(v) else "시세 없음", r.get("in_sp500") == "Y", r.get("in_ndx100") == "Y",
+                        r2(moves[t]["d5"]) if t in moves else None, False])
+    for t in extra:
+        w = wide[t]
+        us_rows.append([t, w["company"], w["sector"], w["industry"], industry.get(w["industry"], ""), "", None, None,
+                        r2(us_ret.at[d_us, t]), "Yahoo Finance 종가", False, False, r2(moves[t]["d5"]), True])
 
     reason = {r["theme"]: (r["reason"], r.get("source", "")) for r in themes if r.get("date") == d_us and r.get("reason")}
-    order = list(dict.fromkeys(r[4] for r in us_rows))
+    order = list(dict.fromkeys(r[4] for r in us_rows if r[4]))
     nxt = [d.strftime("%Y-%m-%d") for d in kr_cal.sessions if d.strftime("%Y-%m-%d") > d_us]
     kst = now.astimezone(KST)
     # 다음 미장 마감 갱신(+4시간)까지 새 데이터가 없으면 화면에 경고를 띄움
@@ -508,9 +591,13 @@ def main():
         "meta": {"us_date": d_us, "kr_date": d_kr, "next_kr_date": nxt[0], "reacted": bool(d_kr > d_us),
                  "window_start": win[0], "window_end": win[-1], "window_days": len(win),
                  "generated_kst": kst.strftime("%Y-%m-%d %H:%M"), "price_source": "Yahoo Finance(미국)·네이버 금융(한국)",
-                 "flow_date": f_date, "stale_after": stale, "n_kr_ranked": int((val20[stocks] >= 5).sum()), "timestamp": now.timestamp()},
+                 "flow_date": f_date, "stale_after": stale, "n_kr_ranked": int((val20[stocks] >= 5).sum()), "timestamp": now.timestamp(),
+                 "n_us_scanned": len(moves) - len(found_px) + n_wide, "wide_ok": wide_ok,
+                 "move_1d": MOVE_1D, "move_5d": MOVE_5D},
         "us": {"cols": ["ticker", "company", "sector", "sub_industry", "theme", "biz", "weight", "ndx_cap", "change_pct",
-                        "value_source", "in_sp", "in_ndx"], "rows": us_rows},
+                        "value_source", "in_sp", "in_ndx", "change_5d", "loose"], "rows": us_rows},
+        "movers": {"cols": ["ticker", "d1", "d5", "cap", "val", "vol"],
+                   "rows": [[t, r2(moves[t]["d1"]), r2(moves[t]["d5"]), r2(mcap[t] / 1e9), r2(moves[t]["val"] / 1e6, 0), r2(moves[t]["vol"], 1)] for t in movers]},
         "links": {"cols": ["link_id", "ticker", "kr_name", "kr_code", "relation", "level", "biz", "note", "basis",
                            "expected_pct", "kr_last_pct", "corr", "corr_week", "corr_own", "link", "steady",
                            "hit_rate", "beta", "n_days", "score", "s_biz", "s_link", "s_trend", "trend",
@@ -519,7 +606,7 @@ def main():
         "themes": {"cols": ["theme", "driver", "reason", "reason_source"],
                    "rows": [[t, gdef.get(t, {}).get("driver", ""), *reason.get(t, ("", ""))] for t in order]},
     }
-    for t in (r["ticker"] for r in universe):
+    for t in [r["ticker"] for r in universe] + extra:
         if t in upx:
             save_chart(os.path.join(pxdir, "us", f"{t}.json"), upx[t], 2)
     for c in used_kr:
