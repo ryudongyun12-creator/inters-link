@@ -45,6 +45,8 @@ MOVE_5D = 15          # 5거래일 동안 이 이상(%) 오르면 급등
 MOVE_CAP = 3e8        # 최소 시가총액(달러)
 MOVE_VAL = 1e7        # 최소 거래대금(달러, 그날과 20일 평균 중 큰 값)
 MOVE_MAX = 60         # 하루·5거래일 기준마다 저장하는 최대 종목 수
+NEWS_MAX = 3          # 급등 종목마다 붙이는 기사 수
+REASON_DAYS = 6       # data/reasons.csv의 이유를 화면에 두는 기간(미국 거래일)
 MOVE_LIMIT = 400      # 이보다 크게 뛴 값은 주식 병합 등 시세 오류로 보고 뺌
 LEVEL_NAME = {3: "같은 사업", 2: "연관 사업", 1: "넓은 연관"}
 
@@ -196,6 +198,54 @@ def move_stats(p, days):
 def is_mover(m):
     big = [x for x in (m["d1"], m["d5"]) if np.isfinite(x)]
     return m["val"] >= MOVE_VAL and max(big) <= MOVE_LIMIT and (m["d1"] >= MOVE_1D or (np.isfinite(m["d5"]) and m["d5"] >= MOVE_5D))
+
+
+def todays_gainers():
+    """Yahoo의 당일 상승 종목. data/us_wide.csv를 만든 뒤 상장한 종목도 여기에는 나옵니다."""
+    r = HTTP.get("https://query1.finance.yahoo.com/v1/finance/screener/predefined/saved",
+                 params={"scrIds": "day_gainers", "count": 250}, timeout=20)
+    r.raise_for_status()
+    out = []
+    for q in r.json()["finance"]["result"][0]["quotes"]:
+        price, cap = q.get("regularMarketPrice"), q.get("marketCap")
+        if q.get("quoteType") == "EQUITY" and q.get("exchange") in ("NMS", "NGM", "NCM", "NYQ", "ASE") and price and cap:
+            out.append({"ticker": q["symbol"], "company": q.get("longName") or q.get("shortName") or q["symbol"],
+                        "sector": "기타", "industry": "", "shares": str(cap / price)})
+    return out
+
+
+def company_key(name):
+    """기사 제목에서 회사를 알아보기 위한 이름의 앞부분."""
+    w = [x for x in re.split(r"[\s,.]+", name) if x]
+    return (w[0] if w and len(w[0]) > 3 else " ".join(w[:2])).lower()
+
+
+def stock_news(ticker, company, since):
+    """[[제목, 언론사, 날짜, 주소]]. 급등한 기간에 나온 기사 가운데 그 종목을 직접 다룬 것부터."""
+    for attempt in range(3):
+        try:
+            r = HTTP.get("https://query1.finance.yahoo.com/v1/finance/search",
+                         params={"q": ticker, "newsCount": 20, "quotesCount": 0}, timeout=15)
+            r.raise_for_status()
+            break
+        except Exception:
+            if attempt == 2:
+                return []
+            time.sleep(2 + 3 * attempt)
+    key, rows = company_key(company), []
+    for n in r.json().get("news") or []:
+        rel, title, url = n.get("relatedTickers") or [], str(n.get("title") or ""), str(n.get("link") or "")
+        t = dt.datetime.fromtimestamp(n.get("providerPublishTime") or 0, NYT)
+        if ticker not in rel or not title or not url.startswith("https://") or t.date().isoformat() < since:
+            continue
+        if re.search(r"\b(sank|sinks?|plunge[sd]?|tumble[sd]?|drop(s|ped)|falls?|fell|slump(s|ed)?|slides?|slid)\b", title, re.I) and not re.search(r"\b(soar|surge|jump|rall|rose|rise)", title, re.I):
+            continue      # 내린 이유를 다룬 기사
+        named = bool(re.search(rf"\b{re.escape(ticker)}\b", title)) or key in title.lower()
+        why = bool(re.search(r"\b(why|soar|surge|jump|rall|rise|rose|gain|climb|pop|spike|acquir|merger|buyout|deal|contract|approv|results|award)", title, re.I))
+        if not named and len(rel) > 2:
+            continue      # 여러 종목을 함께 언급만 한 기사
+        rows.append((-(2 * named + why), len(rel), -t.timestamp(), [title[:200], str(n.get("publisher") or ""), t.date().isoformat(), url]))
+    return [x[3] for x in sorted(rows, key=lambda x: x[:3])[:NEWS_MAX]]
 
 
 def scan_wide(wide, known, sessions):
@@ -400,6 +450,13 @@ def main():
     wide = {r["ticker"]: r for r in read_csv("us_wide.csv")}
     industry = {r["industry"]: r["group"] for r in read_csv("us_industry.csv")}
     try:
+        fresh = [g for g in todays_gainers() if g["ticker"] not in wide and g["ticker"] not in set(ysym.values())]
+        wide.update({g["ticker"]: g for g in fresh})
+        log(f"종목 목록에 없던 상승 종목 {len(fresh)}개: {[g['ticker'] for g in fresh]}")
+    except Exception as e:
+        fresh = []
+        log(f"당일 상승 종목을 받지 못했습니다 ({type(e).__name__})")
+    try:
         found_px, n_wide = scan_wide(list(wide.values()), set(ysym.values()), us_days)
     except Exception as e:
         log(f"지도 밖 급등 종목을 찾지 못했습니다 ({type(e).__name__}: {e})")
@@ -577,6 +634,17 @@ def main():
         us_rows.append([t, w["company"], w["sector"], w["industry"], industry.get(w["industry"], ""), "", None, None,
                         r2(us_ret.at[d_us, t]), "Yahoo Finance 종가", False, False, r2(moves[t]["d5"]), True])
 
+    # 급등 종목의 기사와, data/reasons.csv에 정리해 둔 오른 이유
+    names = {r["ticker"]: r["company"] for r in universe} | {t: r["company"] for t, r in wide.items()}      # 기사 제목은 영어라 영어 이름을 우선
+    with ThreadPoolExecutor(3) as ex:
+        since = {t: us_days[-2] if moves[t]["d1"] >= MOVE_1D else us_days[-6] for t in movers}
+        news = {t: n for t, n in zip(movers, ex.map(lambda t: stock_news(ysym.get(t, t), names[t], since[t]), movers)) if n}
+    log(f"기사를 찾은 급등 종목 {len(news)}/{len(movers)}개")
+    why = {}
+    for r in sorted(read_csv("reasons.csv"), key=lambda r: r["date"]):
+        if us_days[-REASON_DAYS] <= r["date"] <= d_us and r["reason"]:
+            why[r["target"]] = [r["date"], r["reason"], r["source"], r["url"] if r["url"].startswith("https://") else ""]
+
     reason = {r["theme"]: (r["reason"], r.get("source", "")) for r in themes if r.get("date") == d_us and r.get("reason")}
     order = list(dict.fromkeys(r[4] for r in us_rows if r[4]))
     nxt = [d.strftime("%Y-%m-%d") for d in kr_cal.sessions if d.strftime("%Y-%m-%d") > d_us]
@@ -592,12 +660,13 @@ def main():
                  "window_start": win[0], "window_end": win[-1], "window_days": len(win),
                  "generated_kst": kst.strftime("%Y-%m-%d %H:%M"), "price_source": "Yahoo Finance(미국)·네이버 금융(한국)",
                  "flow_date": f_date, "stale_after": stale, "n_kr_ranked": int((val20[stocks] >= 5).sum()), "timestamp": now.timestamp(),
-                 "n_us_scanned": len(moves) - len(found_px) + n_wide, "wide_ok": wide_ok,
+                 "new_listings": [g["ticker"] for g in fresh], "n_us_scanned": len(moves) - len(found_px) + n_wide, "wide_ok": wide_ok,
                  "move_1d": MOVE_1D, "move_5d": MOVE_5D},
         "us": {"cols": ["ticker", "company", "sector", "sub_industry", "theme", "biz", "weight", "ndx_cap", "change_pct",
                         "value_source", "in_sp", "in_ndx", "change_5d", "loose"], "rows": us_rows},
         "movers": {"cols": ["ticker", "d1", "d5", "cap", "val", "vol"],
                    "rows": [[t, r2(moves[t]["d1"]), r2(moves[t]["d5"]), r2(mcap[t] / 1e9), r2(moves[t]["val"] / 1e6, 0), r2(moves[t]["vol"], 1)] for t in movers]},
+        "news": news, "reasons": why,
         "links": {"cols": ["link_id", "ticker", "kr_name", "kr_code", "relation", "level", "biz", "note", "basis",
                            "expected_pct", "kr_last_pct", "corr", "corr_week", "corr_own", "link", "steady",
                            "hit_rate", "beta", "n_days", "score", "s_biz", "s_link", "s_trend", "trend",
