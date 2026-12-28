@@ -124,6 +124,13 @@ body { background: var(--color-bg); color: var(--color-fg); font-family: var(--f
 .lk-reason-cell { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); min-width: 14rem; }
 .lk-hot-us { margin: var(--cds-gap-xs) 0 0; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
 .lk-mv tbody tr { cursor: pointer; }
+.lk-table.lk-mv tr.has-why td { border-bottom: 0; padding-bottom: 0; }
+.lk-why-line { margin: 0; font-size: var(--cds-font-size-caption); max-width: 78ch; }
+.lk-mv .lk-why-line { position: sticky; left: var(--cds-pad-sm); width: fit-content; max-width: min(78ch, calc(100cqw - 72px)); }
+.lk-why-line + .lk-why-line { margin-top: 2px; }
+.lk-why-line b { font-weight: 600; }
+.lk-why-line a { color: inherit; text-underline-offset: 2px; }
+.lk-why-news { color: var(--color-fg-muted); }
 .lk-mv tbody tr:hover td { background: var(--cds-surface-popover); }
 .lk-mv-t { all: unset; cursor: pointer; font-weight: 700; }
 .lk-mv-t:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; }
@@ -243,6 +250,7 @@ body { background: var(--color-bg); color: var(--color-fg); font-family: var(--f
         <span class="lk-chg" data-draw="sel-change" data-source="us_moves" data-field="change_pct">—</span>
       </div>
       <p class="lk-note"><span data-draw="sel-sector" data-source="us_moves" data-field="sector">—</span> / <span data-draw="sel-sub" data-source="us_moves" data-field="sub_industry">—</span>, S&amp;P 500 비중 <span data-draw="sel-weight" data-source="us_moves" data-field="weight">—</span>, 나스닥 100 시가총액 <span data-draw="sel-cap" data-source="us_moves" data-field="ndx_cap">—</span><br>연계 섹터 <span data-draw="sel-theme" data-source="us_moves" data-field="theme">—</span>, 등락률 출처 <span data-draw="sel-src" data-source="us_moves" data-field="value_source">—</span></p>
+      <div data-draw="sel-why"></div>
       <span data-draw="reason-switch"></span>
       <p class="lk-biz" data-draw="sel-biz">—</p>
       <p class="lk-driver" data-draw="sel-driver">—</p>
@@ -307,7 +315,7 @@ body { background: var(--color-bg); color: var(--color-fg); font-family: var(--f
       <li><b>자동 발굴</b>: 네이버 금융의 같은 업종 종목 중 주가가 뚜렷하게 같이 움직인 종목을 시세로 찾은 것입니다. 많은 종목 중에서 고른 결과라 우연이 섞일 수 있고, 사업 연관은 직접 확인해야 합니다.</li>
     </ul>
     <ul>
-      <li><b>미장 급등 종목</b>: 미국 상장 종목 가운데 하루 5% 또는 5거래일 15% 이상 오른 종목입니다. 두 지수 밖 종목 중 사업을 확인해 등록한 것은 사업 묶음의 한국 종목이 그대로 나오고, 나머지는 나스닥 거래소의 업종 분류로만 묶어 '업종 비슷'으로 표시합니다. 업종만 같은 종목에는 대장주를 붙이지 않습니다. 2026년 12월 12일 뒤에 상장한 종목은 목록을 갱신하기 전까지 빠집니다.</li>
+      <li><b>미장 급등 종목</b>: 미국 상장 종목 가운데 하루 5% 또는 5거래일 15% 이상 오른 종목입니다. 두 지수 밖 종목 중 사업을 확인해 등록한 것은 사업 묶음의 한국 종목이 그대로 나오고, 나머지는 나스닥 거래소의 업종 분류로만 묶어 '업종 비슷'으로 표시합니다. 업종만 같은 종목에는 대장주를 붙이지 않습니다. 오른 이유는 화~토 아침에 기사를 읽고 한 줄로 정리한 것이고, 정리 전이거나 이유가 분명하지 않으면 Yahoo Finance의 영어 기사 제목만 보여 줍니다. 기사는 그 종목을 다룬 것일 뿐 상승의 원인이라는 보장은 없습니다.</li>
       <li><b>하루 연동</b>: 미국 종목이 오른 다음 날 한국 종목도 오르고, 내린 다음 날 내리는 정도(상관계수)입니다. 1에 가까울수록 같이 움직이고, 0이면 관계가 없고, 음수면 반대로 움직입니다.</li>
       <li><b>5일 연동</b>: 5거래일 등락률끼리 비교한 상관계수입니다. 하루 이틀 어긋나도 추세가 같으면 높게 나옵니다.</li>
       <li><b>시장 제외 연동</b>: 미국은 S&amp;P 500, 한국은 코스피·코스닥의 움직임을 빼고도 남는 연동입니다. 이 값이 높아야 시장이 다 같이 움직여서 생긴 결과가 아닙니다.</li>
@@ -690,6 +698,26 @@ function krChips(links, max) {      // 같은 한국 종목이 여러 번 나오
   });
   return box;
 }
+const extras = () => { const g = dash.data('extras'); return g.status === 'ok' ? g.data : { news: {}, reasons: {} }; };
+function newsLink(title, url) {
+  if (!/^https:\/\//.test(url || '')) return document.createTextNode(title);
+  const a = el0('a', '', title); a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+  a.addEventListener('click', (e) => e.stopPropagation());
+  return a;
+}
+function whyLines(key, max) {      // 정리한 이유 한 줄과 기사 링크
+  const { news, reasons } = extras(), w = reasons[key], out = [];
+  if (w) {
+    const p = el0('p', 'lk-why-line'); p.append(el0('b', '', '오른 이유 '), w[1] + ' (' + kshort(w[0]));
+    if (w[2]) p.append(', ', newsLink(w[2], w[3]));
+    p.append(')'); out.push(p);
+  }
+  (news[key] || []).filter((n) => !w || n[3] !== w[3]).slice(0, w ? max - 1 : max).forEach((n) => {
+    const p = el0('p', 'lk-why-line lk-why-news'); p.append('기사 ', newsLink(n[0], n[3]), ' (' + n[1] + ', ' + kshort(n[2]) + ')'); out.push(p);
+  });
+  return out;
+}
+dash.draw('sel-why', (el) => { const r = selectedRow(); el.replaceChildren(...(r ? whyLines(r.ticker, 4) : [])); });
 dash.draw('mv-note', (el) => {
   const q = mvData(); if (!q) { el.textContent = '—'; return; }
   const { m } = q;
@@ -713,6 +741,7 @@ dash.draw('mv-hot', (el) => {
     const tick = new Set(t.rs.map((r) => r.ticker));
     b.append(top, el0('div', 'lk-reco-stats', `미국 ${t.rs.length}종목 중 ${t.up}종목 상승`),
       el0('p', 'lk-hot-us', t.rs.slice(0, 3).map((r) => r.company + ' ' + pct(movedBy(r))).join(', ')),
+      ...whyLines(t.theme, 1),
       krChips(q.k.filter((l) => tick.has(l.ticker) && l.relation !== '자동 발굴'), 5));
     b.addEventListener('click', () => pick(t.rs[0].ticker));
     el.appendChild(b);
@@ -740,6 +769,12 @@ dash.draw('mv-rows', (tb) => {
     tr.append(a, chg(x.d1), chg(x.d5), cell(x.cap >= 10 ? '$' + Math.round(x.cap).toLocaleString() + 'B' : '$' + x.cap.toFixed(1) + 'B', 'lk-num'), cell(num(x.vol) === null ? '—' : x.vol.toFixed(1) + '배', 'lk-num'), g, kr);
     tr.addEventListener('click', () => pick(x.ticker));
     tb.appendChild(tr);
+    const tr2 = el0('tr'), td2 = el0('td'), lines = whyLines(x.ticker, 2);
+    td2.colSpan = 7;
+    td2.append(...(lines.length ? lines : [el0('p', 'lk-why-line lk-why-news', '이 기간에 나온 기사를 찾지 못했습니다.')]));
+    tr.className = 'has-why'; tr2.appendChild(td2);
+    tr2.addEventListener('click', () => pick(x.ticker));
+    tb.appendChild(tr2);
   });
 });
 const MV = ['mv-note', 'mv-hot-note', 'mv-hot', 'mv-count', 'mv-rows'];
@@ -1230,9 +1265,10 @@ dash.draw('theme-rows', (tb) => {
       kr_links: { status: 'ok', data: toRows(js.links) },
       themes: { status: 'ok', data: toRows(js.themes) },
       movers: { status: 'ok', data: js.movers ? toRows(js.movers) : [] },
+      extras: { status: 'ok', data: { news: js.news || {}, reasons: js.reasons || {} } },
     });
   } catch (e) {
-    dash.load({ meta: { status: 'error' }, us_moves: { status: 'error' }, kr_links: { status: 'error' }, themes: { status: 'error' }, movers: { status: 'error' } });
+    dash.load({ meta: { status: 'error' }, us_moves: { status: 'error' }, kr_links: { status: 'error' }, themes: { status: 'error' }, movers: { status: 'error' }, extras: { status: 'error' } });
     const m = document.getElementById('lk-msg');
     m.textContent = e.message === 'nodata'
       ? '아직 데이터가 없습니다. 저장소의 Actions 탭에서 첫 갱신을 실행해 주세요.'
