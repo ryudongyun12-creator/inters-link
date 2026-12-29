@@ -48,6 +48,16 @@ MOVE_MAX = 60         # 하루·5거래일 기준마다 저장하는 최대 종�
 NEWS_MAX = 3          # 급등 종목마다 붙이는 기사 수
 REASON_DAYS = 6       # data/reasons.csv의 이유를 화면에 두는 기간(미국 거래일)
 MOVE_LIMIT = 400      # 이보다 크게 뛴 값은 주식 병합 등 시세 오류로 보고 뺌
+# 오늘 아침 국장 후보: 상승률보다 캔들 모양(윗꼬리가 짧은 꽉 찬 양봉)을 먼저 봄
+FULL_RET = 2          # 꽉 찬 양봉으로 볼 최소 하루 상승률(%)
+FULL_BODY = 0.7       # 몸통(시가~종가)이 고가~저가 폭에서 차지하는 최소 비율
+FULL_WICK = 0.15      # 윗꼬리가 고가~저가 폭에서 차지하는 최대 비율
+PICK_MIN = 2          # 묶음에서 꽉 찬 양봉이 이 수 이상
+PICK_SHARE = 0.3      # 이면서 묶음 종목의 이 비율 이상이면 후보
+PICK_LINK = 0.15      # 미국 묶음과 다음 날 국장 묶음의 상관계수가 이 이상이면 '강'
+PICK_WINDOW = 240     # 그 상관계수를 재는 거래일 수
+WICK_AVG = 3          # 평균은 이 이상(%) 올랐는데 꽉 찬 양봉이 10%가 안 되면 '윗꼬리 주의'
+PICK_LOG = 20         # 화면에 남기는 지난 후보 수
 LEVEL_NAME = {3: "같은 사업", 2: "연관 사업", 1: "넓은 연관"}
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -63,7 +73,7 @@ def log(m):
 
 def read_csv(name):
     if not os.path.exists(os.path.join(HERE, "data", name)):
-        if name == "themes.csv":      # 그날 재료를 적는 파일은 없어도 됨
+        if name in ("themes.csv", "events.csv"):      # 그날 재료를 적는 파일은 없어도 됨
             return []
         raise RuntimeError(f"data/{name} 파일이 없습니다.")
     with open(os.path.join(HERE, "data", name), encoding="utf-8-sig") as f:
@@ -402,6 +412,107 @@ def trend_scores(close, value):
     return score, parts * 100
 
 
+def morning_picks(upx, kpx, us_groups, kr_groups, us_days, kr_idx, events, value):
+    """꽉 찬 양봉이 모인 미국 사업 묶음을 다음 국장의 후보로 고르고, 지난 후보의 결과를 같은 규칙으로 다시 잽니다.
+    us_groups = {묶음: [티커]}, kr_groups = {묶음: [(코드, 이름, 단계)]} (단계 2 이상), events = data/events.csv"""
+    us_groups = {g: [t for t in ts if t in upx] for g, ts in us_groups.items() if g in kr_groups}
+    kr_groups = {g: [x for x in kr_groups[g] if x[0] in kpx] for g in us_groups}
+    names = sorted({t for ts in us_groups.values() for t in ts})
+    codes = sorted({x[0] for v in kr_groups.values() for x in v})
+    o, h, l, c = (pd.DataFrame({t: upx[t][k] for t in names}).reindex(us_days) for k in "ohlc")
+    width = (h - l).where(h > l)
+    ret = (c / c.shift(1) - 1) * 100
+    body, wick = (c - o) / width, (h - np.maximum(o, c)) / width
+    full = (ret >= FULL_RET) & (body >= FULL_BODY) & (wick <= FULL_WICK)
+    avg = pd.DataFrame({g: ret[ts].mean(axis=1) for g, ts in us_groups.items() if ts})
+    n = pd.DataFrame({g: ret[ts].notna().sum(axis=1) for g, ts in us_groups.items() if ts})
+    nf = pd.DataFrame({g: full[ts].sum(axis=1) for g, ts in us_groups.items() if ts})
+
+    kc, ko = (pd.DataFrame({x: kpx[x][k] for x in codes}).reindex(kr_idx) for k in "co")
+    limit = lambda x: x.where(x.abs() <= 31)            # 가격제한폭을 넘는 값은 권리락 등 시세 오류로 보고 뺌
+    kr, gap = limit((kc / kc.shift(1) - 1) * 100), limit((ko / kc.shift(1) - 1) * 100)
+    km, gm = kr.mean(axis=1), gap.mean(axis=1)          # 비교 기준: 등록된 국내 종목 전체의 평균
+
+    # 한국 거래일마다 그 전에 마감한 미국장을 붙임. 새 미국장이 없던 날은 뺌
+    pairs, last = [], None
+    for k in kr_idx:
+        i = int(np.searchsorted(us_days, k)) - 1
+        if i >= 1 and us_days[i] != last:
+            last = us_days[i]
+            pairs.append((last, k))
+    if us_days[-1] != last:
+        pairs.append((us_days[-1], None))               # 아직 열리지 않은 다음 국장
+
+    past = pairs[:-1] if pairs[-1][1] is None else pairs
+    ut, kt = [a for a, _ in past], [b for _, b in past]
+    spy = (upx["SPY"]["c"].reindex(us_days).pct_change(fill_method=None) * 100).loc[ut].to_numpy()
+    krx = kr.loc[kt].to_numpy() - km.loc[kt].to_numpy()[:, None]
+    col = {x: j for j, x in enumerate(codes)}
+    ux = {g: avg[g].loc[ut].to_numpy() - spy for g in avg}
+    gx = {g: pd.DataFrame(krx[:, [col[x[0]] for x in kr_groups[g]]]).mean(axis=1).to_numpy() for g in avg if len(kr_groups[g]) >= 2}
+
+    def link(g, upto):          # upto번째 한국 거래일 전까지만 써서 그때 알 수 있던 값으로 계산
+        a, b = ux[g][max(0, upto - PICK_WINDOW):upto], gx[g][max(0, upto - PICK_WINDOW):upto]
+        return corr(a, b)
+
+    ev = {}
+    for e in events:
+        ev.setdefault((e["kr_date"], e["group"]), e)
+    soon = next_day(us_days[-1])
+    rows, warn = [], []
+    first = max(MIN_DAYS, len(pairs) - WINDOW)
+    for j in range(first, len(pairs)):
+        t, k = pairs[j]
+        now_ = j == len(pairs) - 1
+        for g in gx:
+            cnt, f, a = int(n.at[t, g]), int(nf.at[t, g]), float(avg.at[t, g])
+            if cnt < 2:
+                continue
+            e = ev.get((k or soon, g))
+            hit = f >= PICK_MIN and f / cnt >= PICK_SHARE
+            if now_ and not hit and a >= WICK_AVG and f / cnt < 0.1:
+                warn.append([g, r2(a), f, cnt])
+            if not hit and not e:
+                continue
+            lk = link(g, j)
+            ks = kr_groups[g]
+            res = [None] * 3
+            if k:
+                one, op = kr.loc[k, [x[0] for x in ks]], gap.loc[k, [x[0] for x in ks]]
+                res = [r2(one.mean()), r2(one.mean() - km[k]), r2(op.mean() - gm[k])]
+            row = {"us": t, "kr": k, "group": g, "candle": bool(hit), "strong": bool(hit and np.isfinite(lk) and lk >= PICK_LINK),
+                   "avg": r2(a), "n": cnt, "full": f, "link": r2(lk, 3), "ret": res[0], "ex": res[1], "gap": res[2],
+                   "event": [e["issue"], e["source"], e["url"] if e["url"].startswith("https://") else ""] if e else None}
+            if now_:
+                ts = [x for x in us_groups[g] if np.isfinite(ret.at[t, x])]
+                ts.sort(key=lambda x: (not full.at[t, x], -ret.at[t, x]))
+                row["candles"] = [[x, r2(ret.at[t, x]), r2(body.at[t, x]), r2(wick.at[t, x]), bool(full.at[t, x])] for x in ts[:5]]
+                st = []
+                for code, name, level in ks:
+                    if value.get(code, 0) < LEAD_VAL:
+                        continue
+                    m = corr(ux[g][max(0, j - PICK_WINDOW):j], krx[max(0, j - PICK_WINDOW):j, col[code]])
+                    st.append([name, code, level, r2(m), r2(kr.at[k, code]) if k else None])
+                row["stocks"] = sorted(st, key=lambda x: (-x[2], -(x[3] if x[3] is not None else -1)))[:6]
+            rows.append(row)
+    done = [r for r in rows if r["kr"] and r["ex"] is not None]
+    rate = lambda x: {"n": len(x), "win": sum(r["ex"] > 0 for r in x), "ex": r2(np.mean([r["ex"] for r in x])) if x else None}
+    today = [r for r in rows if "candles" in r]
+    today.sort(key=lambda r: (not r["strong"], not r["candle"], -r["full"] / r["n"], -r["avg"]))
+    return {"today": today, "warn": sorted(warn, key=lambda x: -x[1])[:5],
+            "log": [r for r in reversed(done)][:PICK_LOG],
+            "stat": {"strong": rate([r for r in done if r["strong"]]), "candle": rate([r for r in done if r["candle"] and not r["strong"]]),
+                     "event": rate([r for r in done if r["event"]]), "from": pairs[first][1], "to": past[-1][1]},
+            "rule": {"ret": FULL_RET, "body": FULL_BODY, "wick": FULL_WICK, "min": PICK_MIN, "share": PICK_SHARE, "link": PICK_LINK, "avg": WICK_AVG}}
+
+
+def next_day(us_date):
+    """미국장 us_date가 마감한 뒤 처음 열리는 한국 거래일."""
+    import exchange_calendars as xc
+
+    return next(d.strftime("%Y-%m-%d") for d in xc.get_calendar("XKRX").sessions if d.strftime("%Y-%m-%d") > us_date)
+
+
 def save_json(path, obj):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path + ".tmp", "w", encoding="utf-8") as f:
@@ -645,6 +756,21 @@ def main():
         if us_days[-REASON_DAYS] <= r["date"] <= d_us and r["reason"]:
             why[r["target"]] = [r["date"], r["reason"], r["source"], r["url"] if r["url"].startswith("https://") else ""]
 
+    # 오늘 아침 국장 후보 (실패해도 나머지 화면은 그대로 갱신)
+    us_groups, kr_groups = {}, {}
+    for r in universe:
+        if r["ticker"] in us_biz:
+            us_groups.setdefault(us_biz[r["ticker"]]["group"], []).append(r["ticker"])
+    for r in kr_biz:
+        if int(r["level"]) >= 2:
+            kr_groups.setdefault(r["group"], []).append((r["kr_code"], r["kr_name"], int(r["level"])))
+    try:
+        picks = morning_picks(upx, kpx, us_groups, kr_groups, us_days, kr_idx, read_csv("events.csv"), val20)
+        log(f"국장 후보 {[(r['group'], '강' if r['strong'] else '보통') for r in picks['today']]}, 지난 기록 {picks['stat']}")
+    except Exception as e:
+        picks = None
+        log(f"국장 후보를 계산하지 못했습니다 ({type(e).__name__}: {e})")
+
     reason = {r["theme"]: (r["reason"], r.get("source", "")) for r in themes if r.get("date") == d_us and r.get("reason")}
     order = list(dict.fromkeys(r[4] for r in us_rows if r[4]))
     nxt = [d.strftime("%Y-%m-%d") for d in kr_cal.sessions if d.strftime("%Y-%m-%d") > d_us]
@@ -666,7 +792,7 @@ def main():
                         "value_source", "in_sp", "in_ndx", "change_5d", "loose"], "rows": us_rows},
         "movers": {"cols": ["ticker", "d1", "d5", "cap", "val", "vol"],
                    "rows": [[t, r2(moves[t]["d1"]), r2(moves[t]["d5"]), r2(mcap[t] / 1e9), r2(moves[t]["val"] / 1e6, 0), r2(moves[t]["vol"], 1)] for t in movers]},
-        "news": news, "reasons": why,
+        "news": news, "reasons": why, "picks": picks,
         "links": {"cols": ["link_id", "ticker", "kr_name", "kr_code", "relation", "level", "biz", "note", "basis",
                            "expected_pct", "kr_last_pct", "corr", "corr_week", "corr_own", "link", "steady",
                            "hit_rate", "beta", "n_days", "score", "s_biz", "s_link", "s_trend", "trend",

@@ -123,6 +123,14 @@ body { background: var(--color-bg); color: var(--color-fg); font-family: var(--f
 .lk-themes tbody tr.is-sel td { box-shadow: inset 0 -2px 0 var(--color-fg); }
 .lk-reason-cell { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); min-width: 14rem; }
 .lk-hot-us { margin: var(--cds-gap-xs) 0 0; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
+.lk-pk { cursor: default; }
+.lk-pk-log th, .lk-pk-log td { white-space: nowrap; }
+.lk-pk-us { display: grid; gap: 4px; margin: var(--cds-gap-xs) 0; }
+.lk-pk-row { all: unset; cursor: pointer; display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; column-gap: 8px; align-items: center; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
+.lk-pk-row svg { grid-row: 1 / span 2; }
+.lk-pk-row .lk-basis { grid-column: 2 / span 2; }
+.lk-pk-nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lk-pk-row:hover .lk-pk-nm, .lk-pk-row:focus-visible .lk-pk-nm { text-decoration: underline; }
 .lk-mv tbody tr { cursor: pointer; }
 .lk-table.lk-mv tr.has-why td { border-bottom: 0; padding-bottom: 0; }
 .lk-why-line { margin: 0; font-size: var(--cds-font-size-caption); max-width: 78ch; }
@@ -195,6 +203,20 @@ body { background: var(--color-bg); color: var(--color-fg); font-family: var(--f
   </header>
 
   <p class="lk-warn" data-draw="stale" hidden></p>
+
+  <section class="lk-card" id="picks">
+    <h2 class="lk-h2"><span data-draw="pk-title">오늘 아침 국장 후보</span></h2>
+    <p class="lk-note" data-draw="pk-note">—</p>
+    <div class="lk-cards" data-draw="pk-cards"></div>
+    <p class="lk-note" data-draw="pk-warn" style="margin-top:12px"></p>
+    <p class="lk-note" data-draw="pk-stat" style="margin-top:12px"></p>
+    <details class="lk-more"><summary>지난 후보의 실제 결과</summary>
+      <p class="lk-note">평균과의 차이는 후보 묶음의 국내 종목 평균에서 이 지도에 등록된 국내 종목 전체의 평균을 뺀 값(%p)입니다. 지금 규칙과 지금 등록된 종목으로 지난 날짜를 다시 계산한 기록입니다.</p>
+      <div class="lk-tablebox"><table class="lk-table lk-pk-log">
+        <thead><tr><th>국장 날짜</th><th>묶음</th><th>신호</th><th class="lk-num">미국 꽉 찬 양봉</th><th class="lk-num">국장 등락</th><th class="lk-num">평균과의 차이</th><th class="lk-num">그중 시초가</th></tr></thead>
+        <tbody data-draw="pk-log"></tbody></table></div>
+    </details>
+  </section>
 
   <section class="lk-card" id="movers">
     <div class="lk-maphead"><h2 class="lk-h2">미장 급등 종목</h2>
@@ -315,6 +337,7 @@ body { background: var(--color-bg); color: var(--color-fg); font-family: var(--f
       <li><b>자동 발굴</b>: 네이버 금융의 같은 업종 종목 중 주가가 뚜렷하게 같이 움직인 종목을 시세로 찾은 것입니다. 많은 종목 중에서 고른 결과라 우연이 섞일 수 있고, 사업 연관은 직접 확인해야 합니다.</li>
     </ul>
     <ul>
+      <li><b>국장 후보</b>: 많이 올랐어도 윗꼬리가 긴 종목보다, 덜 올랐어도 시가부터 종가까지 꽉 찬 양봉으로 끝난 종목이 모인 묶음을 먼저 봅니다. "뉴스"는 군사 충돌이나 정책 발표처럼 미국 주가에 바로 나타나지 않는 재료를 Claude가 아침마다 기사를 읽고 적은 것입니다.</li>
       <li><b>미장 급등 종목</b>: 미국 상장 종목 가운데 하루 5% 또는 5거래일 15% 이상 오른 종목입니다. 두 지수 밖 종목 중 사업을 확인해 등록한 것은 사업 묶음의 한국 종목이 그대로 나오고, 나머지는 나스닥 거래소의 업종 분류로만 묶어 '업종 비슷'으로 표시합니다. 업종만 같은 종목에는 대장주를 붙이지 않습니다. 오른 이유는 화~토 아침에 기사를 읽고 한 줄로 정리한 것이고, 정리 전이거나 이유가 분명하지 않으면 Yahoo Finance의 영어 기사 제목만 보여 줍니다. 기사는 그 종목을 다룬 것일 뿐 상승의 원인이라는 보장은 없습니다.</li>
       <li><b>하루 연동</b>: 미국 종목이 오른 다음 날 한국 종목도 오르고, 내린 다음 날 내리는 정도(상관계수)입니다. 1에 가까울수록 같이 움직이고, 0이면 관계가 없고, 음수면 반대로 움직입니다.</li>
       <li><b>5일 연동</b>: 5거래일 등락률끼리 비교한 상관계수입니다. 하루 이틀 어긋나도 추세가 같으면 높게 나옵니다.</li>
@@ -775,6 +798,66 @@ dash.draw('mv-rows', (tb) => {
     tr.className = 'has-why'; tr2.appendChild(td2);
     tr2.addEventListener('click', () => pick(x.ticker));
     tb.appendChild(tr2);
+  });
+});
+// ───── 오늘 아침 국장 후보 ─────
+const picksOf = () => { const g = dash.data('extras'); return g.status === 'ok' ? g.data.picks : null; };
+const pp = (v) => (num(v) === null ? '—' : (v > 0 ? '+' : '') + v.toFixed(2) + '%p');
+const pkKind = (r) => (r.candle ? '양봉 ' + (r.strong ? '강' : '보통') : '') + (r.candle && r.event ? ' + ' : '') + (r.event ? '뉴스' : '');
+function candleIcon(body, wick, up) {      // 고가~저가를 1로 둔 캔들 모양
+  const ns = 'http://www.w3.org/2000/svg', v = document.createElementNS(ns, 'svg'), H = 26;
+  v.setAttribute('width', 10); v.setAttribute('height', H); v.setAttribute('aria-hidden', 'true'); v.setAttribute('class', 'lk-candle ' + (up ? 'up' : 'down'));
+  const l = document.createElementNS(ns, 'line'), r = document.createElementNS(ns, 'rect');
+  l.setAttribute('x1', 5); l.setAttribute('x2', 5); l.setAttribute('y1', 0); l.setAttribute('y2', H); l.setAttribute('stroke', 'currentColor');
+  r.setAttribute('x', 1); r.setAttribute('width', 8); r.setAttribute('y', H * wick); r.setAttribute('height', Math.max(1.5, H * Math.abs(body))); r.setAttribute('fill', 'currentColor');
+  v.append(l, r); return v;
+}
+dash.draw('pk-title', (el) => { const p = picksOf(), m = metaRow(), k = p && p.today[0] && p.today[0].kr; el.textContent = m ? `${kdate(k || (m.kr_date > m.us_date ? m.kr_date : m.next_kr_date))} 국장 후보` : '오늘 아침 국장 후보'; });
+dash.draw('pk-note', (el) => {
+  const p = picksOf(), m = metaRow();
+  if (!m) { el.textContent = '—'; return; }
+  if (!p) { el.textContent = '이번 갱신에서는 후보를 계산하지 못했습니다.'; return; }
+  const r = p.rule;
+  el.textContent = `${kdate(m.us_date)} 미국 마감에서 상승률보다 캔들 모양을 먼저 보고 고른 사업 묶음입니다. ${r.ret}% 이상 올랐고, 몸통이 하루 고가~저가 폭의 ${r.body * 100}% 이상이며, 윗꼬리가 ${r.wick * 100}% 이하인 종목을 꽉 찬 양봉으로 봅니다. 이런 종목이 ${r.min}개 이상이면서 묶음의 ${r.share * 100}% 이상이면 후보입니다. 최근 ${240}거래일 동안 미국 묶음과 다음 날 국장 묶음의 상관계수가 ${r.link} 이상이면 "강", 아니면 "보통"입니다. 기준값은 Claude가 정했습니다.`;
+});
+dash.draw('pk-cards', (el) => {
+  el.replaceChildren();
+  const p = picksOf(), u = dash.data('us_moves'); if (!p) return;
+  const name = new Map((u.status === 'ok' ? u.data : []).map((x) => [x.ticker, x.company]));
+  if (!p.today.length) { el.appendChild(el0('p', 'lk-note', '오늘은 기준을 넘는 묶음이 없습니다.')); return; }
+  p.today.forEach((r) => {
+    const b = el0('div', 'lk-reco-card lk-pk'), top = el0('div', 'lk-reco-top');
+    top.append(el0('span', 'lk-reco-name', r.group), el0('span', 'lk-badge ' + (r.strong ? 'lk-rel-5' : 'lk-rel-2'), pkKind(r)));
+    b.append(top, el0('div', 'lk-reco-stats', `꽉 찬 양봉 ${r.full}/${r.n}종목, 미국 평균 ${pct(r.avg)}, 상관계수 ${num(r.link) === null ? '—' : r.link.toFixed(3)}`));
+    if (r.event) { const e = el0('p', 'lk-why-line'); e.append(el0('b', '', '뉴스 '), r.event[0]); if (r.event[1]) e.append(' (', newsLink(r.event[1], r.event[2]), ')'); b.appendChild(e); }
+    const ul = el0('div', 'lk-pk-us');
+    r.candles.forEach((c) => {
+      const t = el0('button', 'lk-pk-row'); t.type = 'button';
+      t.append(candleIcon(c[2], c[3], c[2] >= 0), el0('span', 'lk-pk-nm', name.get(c[0]) || c[0]), el0('b', c[1] > 0 ? 'up' : 'down', pct(c[1])), el0('span', 'lk-basis', `몸통 ${Math.round(Math.abs(c[2]) * 100)}%, 윗꼬리 ${Math.round(c[3] * 100)}%`));
+      t.addEventListener('click', () => pick(c[0])); ul.appendChild(t);
+    });
+    b.append(ul, ...whyLines(r.group, 1));
+    const box = el0('div', 'lk-reco-picks');
+    r.stocks.forEach((k) => { const c = el0('span', 'lk-pick-chip', k[0] + (num(k[4]) === null ? '' : ' ' + pct(k[4]))); c.title = `${k[2] === 3 ? '같은 사업' : '연관 사업'}, 미국 묶음과의 상관계수 ${num(k[3]) === null ? '—' : k[3].toFixed(2)}`; box.appendChild(c); });
+    b.appendChild(box);
+    if (num(r.ex) !== null) b.appendChild(el0('p', 'lk-hot-us', `결과: 국장 묶음 평균 ${pct(r.ret)}, 등록 종목 전체 평균과의 차이 ${pp(r.ex)}`));
+    el.appendChild(b);
+  });
+});
+dash.draw('pk-warn', (el) => {
+  const p = picksOf(); el.hidden = !(p && p.warn.length); if (el.hidden) return;
+  el.textContent = `많이 올랐지만 꽉 찬 양봉이 적은 묶음: ${p.warn.map((w) => `${w[0]} ${pct(w[1])}(${w[3]}종목 중 ${w[2]}개)`).join(', ')}. 2024년 4월~2026년 12월에 평균 ${p.rule.avg}% 이상 오르고 꽉 찬 양봉이 10%가 안 된 2,084번을 보면, 다음 날 국장은 시초가에서 평균보다 0.47%p 높게 출발한 뒤 장중에는 0.01%p만 더 올랐습니다.`;
+});
+dash.draw('pk-stat', (el) => {
+  const p = picksOf(); if (!p) { el.textContent = ''; return; }
+  const f = (n, x) => (x.n ? `${n} ${x.n}번 중 ${x.win}번(${Math.round(x.win / x.n * 100)}%), 차이 평균 ${pp(x.ex)}` : `${n} 아직 없음`);
+  el.textContent = `${kdate(p.stat.from)}~${kdate(p.stat.to)}에 후보 묶음이 국장에서 평균보다 더 오른 횟수: ${f('강', p.stat.strong)}. ${f('보통', p.stat.candle)}. ${f('뉴스', p.stat.event)}. 아무 묶음이나 골랐을 때는 45%입니다(2024년 4월~2026년 12월).`;
+});
+dash.draw('pk-log', (tb) => {
+  tb.replaceChildren(); const p = picksOf(); if (!p) return;
+  p.log.forEach((r) => {
+    const tr = el0('tr'), c = (v, f) => cell(f(v), 'lk-num' + (num(v) > 0 ? ' up' : num(v) < 0 ? ' down' : ''));
+    tr.append(cell(kdate(r.kr)), cell(r.group), cell(pkKind(r)), cell(`${r.full}/${r.n}`, 'lk-num'), c(r.ret, pct), c(r.ex, pp), c(r.gap, pp)); tb.appendChild(tr);
   });
 });
 const MV = ['mv-note', 'mv-hot-note', 'mv-hot', 'mv-count', 'mv-rows'];
@@ -1265,7 +1348,7 @@ dash.draw('theme-rows', (tb) => {
       kr_links: { status: 'ok', data: toRows(js.links) },
       themes: { status: 'ok', data: toRows(js.themes) },
       movers: { status: 'ok', data: js.movers ? toRows(js.movers) : [] },
-      extras: { status: 'ok', data: { news: js.news || {}, reasons: js.reasons || {} } },
+      extras: { status: 'ok', data: { news: js.news || {}, reasons: js.reasons || {}, picks: js.picks || null } },
     });
   } catch (e) {
     dash.load({ meta: { status: 'error' }, us_moves: { status: 'error' }, kr_links: { status: 'error' }, themes: { status: 'error' }, movers: { status: 'error' }, extras: { status: 'error' } });
